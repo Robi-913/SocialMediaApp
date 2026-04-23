@@ -27,11 +27,17 @@ public class UserNode {
     @Property("email")
     private String email;
 
+    @Property("username")
+    private String username;
+
     @Property("firstName")
     private String firstName;
 
     @Property("lastName")
     private String lastName;
+
+    @Property("avatarUrl")
+    private String avatarUrl;
 
     @Relationship(type = "FRIENDS_WITH", direction = Relationship.Direction.OUTGOING)
     @Builder.Default
