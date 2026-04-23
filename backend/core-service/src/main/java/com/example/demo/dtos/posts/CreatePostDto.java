@@ -1,13 +1,11 @@
 package com.example.demo.dtos.posts;
 
-import jakarta.validation.constraints.*;
-import lombok.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
-public class CreatePostDto {
-    @NotBlank
-    @Size(max = 1000)
-    private String content;
-
-    private String mediaUrl;
-}
+public record CreatePostDto(
+        @NotBlank
+        @Size(max = 1000)
+        String content,
+        String mediaUrl
+) {}

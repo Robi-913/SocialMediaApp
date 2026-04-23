@@ -13,6 +13,8 @@ public interface UserNodeRepository extends Neo4jRepository<UserNode, Long> {
 
     Optional<UserNode> findByEmail(String email);
 
+    Optional<UserNode> findByUsername(String username);
+
     List<UserNode> findByFirstNameContainingIgnoreCase(String firstName);
 
     List<UserNode> findByLastNameContainingIgnoreCase(String lastName);

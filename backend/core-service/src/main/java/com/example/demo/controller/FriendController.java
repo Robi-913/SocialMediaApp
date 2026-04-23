@@ -9,8 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/friends")
 @RequiredArgsConstructor
@@ -22,7 +20,7 @@ public class FriendController {
     @PostMapping("/request/{targetUserId}")
     public ResponseEntity<SendFriendRequestResponseDto> sendRequest(
             @PathVariable Long targetUserId) {
-        // TODO: ia requesterId din JWT (SecurityContext)
+        // TODO: ia requesterId din JWT
         Long requesterId = 1L;
         return ResponseEntity.ok(friendService.sendRequest(requesterId, targetUserId));
     }
@@ -34,7 +32,7 @@ public class FriendController {
             @Valid @RequestBody FriendActionDto dto) {
         // TODO: ia currentUserId din JWT
         Long currentUserId = 1L;
-        return ResponseEntity.ok(friendService.handleRequest(requestId, currentUserId, dto.getAction()));
+        return ResponseEntity.ok(friendService.handleRequest(requestId, currentUserId, dto.action()));
     }
 
     // GET /friends/requests
@@ -68,9 +66,10 @@ public class FriendController {
 
     // GET /friends/suggestions
     @GetMapping("/suggestions")
-    public ResponseEntity<List<FriendSuggestionDto>> getSuggestions(
+    public ResponseEntity<PagedResponseDto<FriendSuggestionDto>> getSuggestions(
             @RequestParam(defaultValue = "10") int limit) {
         // TODO: ia userId din JWT
+        // TODO: de confirmat cu Paul daca adaugam paginare la sugestii (dupa contractul de api e ok)
         Long userId = 1L;
         return ResponseEntity.ok(friendService.getSuggestions(userId, limit));
     }
