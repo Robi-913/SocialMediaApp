@@ -14,11 +14,13 @@ import com.example.demo.mapper.FriendMapper;
 import com.example.demo.repository.neo4j.UserNodeRepository;
 import com.example.demo.repository.postgres.FriendRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FriendService {
@@ -30,6 +32,8 @@ public class FriendService {
     // POST /friends/request/:targetUserId
     @Transactional
     public SendFriendRequestResponseDto sendRequest(Long requesterId, Long targetUserId) {
+        log.info("User {} sending friend request to {}", requesterId, targetUserId);
+
         if (requesterId.equals(targetUserId))
             throw new IllegalArgumentException("Cannot send friend request to yourself");
 
@@ -44,12 +48,15 @@ public class FriendService {
                 .build();
 
         friendRepo.save(f);
+        log.info("Friend request created with id {}", f.getId());
         return friendMapper.toSendResponse(f);
     }
 
     // PUT /friends/request/:requestId
     @Transactional
     public FriendActionResponseDto handleRequest(Long requestId, Long currentUserId, FriendActionDto.FriendAction action) {
+        log.info("User {} performing {} on friend request {}", currentUserId, action, requestId);
+
         Friend f = friendRepo.findById(requestId)
                 .orElseThrow(() -> new NotFoundException("Friend request not found"));
 
@@ -68,15 +75,19 @@ public class FriendService {
             requester.getFriends().add(receiver);
             userNodeRepo.save(requester); // pt Neo4j trebuie save explicit
 
+            log.info("Friendship established between {} and {}", f.getRequester().getId(), currentUserId);
             return new FriendActionResponseDto("accepted");
         } else {
             f.setStatus(FriendStatus.REJECTED);
+            log.info("Friend request {} declined by user {}", requestId, currentUserId);
             return new FriendActionResponseDto("declined");
         }
     }
 
     // GET /friends/requests
     public PagedResponseDto<PendingFriendRequestDto> getPendingRequests(Long userId, int page, int limit) {
+        log.info("Fetching pending friend requests for user {}", userId);
+
         List<PendingFriendRequestDto> data = friendRepo
                 .findByReceiverIdAndStatus(userId, FriendStatus.PENDING)
                 .stream()
@@ -88,6 +99,8 @@ public class FriendService {
 
     // GET /friends
     public PagedResponseDto<MinimalUserDto> getFriends(Long userId, int page, int limit) {
+        log.info("Fetching friends list for user {}", userId);
+
         List<MinimalUserDto> data = userNodeRepo.findFriendsOf(userId)
                 .stream()
                 .map(friendMapper::toMinimalUserFromNode)
@@ -99,6 +112,8 @@ public class FriendService {
     // DELETE /friends/:friendUserId
     @Transactional
     public void unfriend(Long userId, Long friendUserId) {
+        log.info("User {} unfriending user {}", userId, friendUserId);
+
         Friend f = friendRepo.findByRequesterIdAndReceiverId(userId, friendUserId)
                 .or(() -> friendRepo.findByRequesterIdAndReceiverId(friendUserId, userId))
                 .orElseThrow(() -> new NotFoundException("Friendship not found"));
@@ -108,11 +123,14 @@ public class FriendService {
         userNodeRepo.findById(userId).ifPresent(u -> {
             u.getFriends().removeIf(n -> n.getId().equals(friendUserId));
             userNodeRepo.save(u);
+            log.info("Friendship removed from Neo4j between {} and {}", userId, friendUserId);
         });
     }
 
     // GET /friends/suggestions
     public PagedResponseDto<FriendSuggestionDto> getSuggestions(Long userId, int limit) {
+        log.info("Fetching friend suggestions for user {}", userId);
+
         List<FriendSuggestionDto> data = userNodeRepo.findFriendRecommendations(userId)
                 .stream()
                 .limit(limit)
@@ -125,6 +143,8 @@ public class FriendService {
     // apelam din auth service la register
     @Transactional
     public void createUserNode(Long id, String email, String username, String firstName, String lastName, String avatarUrl) {
+        log.info("Creating Neo4j node for user {}", id);
+
         if (userNodeRepo.existsById(id))
             throw new ConflictException("User node already exists for id: " + id);
 
@@ -135,5 +155,7 @@ public class FriendService {
                 .firstName(firstName).lastName(lastName)
                 .avatarUrl(avatarUrl)
                 .build());
+
+        log.info("Neo4j node created for user {}", id);
     }
 }
