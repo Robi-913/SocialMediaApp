@@ -1,0 +1,461 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
+import AppNavbar from "../components/Navbar";
+import {
+  activityNotifications,
+  friendRequests,
+  notificationsNavUser,
+  type ActivityNotification,
+  type FriendRequest,
+  type NotificationActor,
+} from "./data";
+
+function timeAgo(dateString: string): string {
+  const diff = Date.now() - new Date(dateString).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
+}
+
+function Avatar({
+  actor,
+  size = 44,
+}: {
+  actor: NotificationActor;
+  size?: number;
+}) {
+  return (
+    <div
+      className="rounded-full overflow-hidden flex-shrink-0 ring-2 ring-white/70"
+      style={{ width: size, height: size }}
+    >
+      <Image
+        src={actor.avatar}
+        alt={actor.displayName}
+        width={size}
+        height={size}
+        className="h-full w-full object-cover"
+        unoptimized
+      />
+    </div>
+  );
+}
+
+function BellIcon() {
+  return (
+    <svg
+      className="h-5 w-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      className="h-3.5 w-3.5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg
+      className="h-3.5 w-3.5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
+function notificationIcon(type: ActivityNotification["type"]) {
+  const baseClass =
+    "absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/80";
+
+  if (type === "like") {
+    return (
+      <span className={`${baseClass} bg-pink-100 text-pink-400`}>
+        <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (type === "comment") {
+    return (
+      <span className={`${baseClass} bg-[var(--color-periwinkle)]/30 text-[#7c7fbb]`}>
+        <svg
+          className="h-3 w-3"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (type === "friend_accepted") {
+    return (
+      <span className={`${baseClass} bg-[var(--color-mint-soft)] text-[#5a8f50]`}>
+        <CheckIcon />
+      </span>
+    );
+  }
+
+  return (
+    <span className={`${baseClass} bg-white text-[var(--color-text-muted)]`}>
+      <BellIcon />
+    </span>
+  );
+}
+
+function FriendRequestCard({
+  request,
+  status,
+  onAccept,
+  onDelete,
+}: {
+  request: FriendRequest;
+  status?: "accepted";
+  onAccept: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      className="glass-card p-4"
+    >
+      <div className="flex items-center gap-3">
+        <Avatar actor={request.actor} size={48} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-[var(--color-text)]">
+            {request.actor.displayName}
+          </p>
+          <p className="truncate text-xs text-[var(--color-text-faint)]">
+            @{request.actor.username} · {request.mutualFriends} mutual friends
+          </p>
+          <p className="mt-1 text-xs text-[var(--color-text-faint)]">
+            {timeAgo(request.requestedAt)} ago
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center gap-2">
+        {status === "accepted" ? (
+          <div className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-white/65 bg-white/50 px-3 py-2 text-sm font-semibold text-[var(--color-text-muted)]">
+            <CheckIcon />
+            Accepted
+          </div>
+        ) : (
+          <>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={onAccept}
+              className="flex flex-1 items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black)] px-3 py-2 text-sm font-semibold text-white"
+            >
+              <CheckIcon />
+              Accept
+            </motion.button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={onDelete}
+              className="flex flex-1 items-center justify-center gap-2 rounded-[8px] border border-[rgba(35,35,35,0.12)] bg-white/45 px-3 py-2 text-sm font-semibold text-[var(--color-text)] transition-colors hover:bg-white/65"
+            >
+              <XIcon />
+              Delete
+            </motion.button>
+          </>
+        )}
+      </div>
+    </motion.article>
+  );
+}
+
+function ActivityRow({
+  item,
+  onMarkRead,
+}: {
+  item: ActivityNotification;
+  onMarkRead: () => void;
+}) {
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={`glass-card cursor-pointer p-4 transition-transform hover:-translate-y-0.5 ${
+        item.isRead ? "opacity-80" : ""
+      }`}
+      onClick={onMarkRead}
+    >
+      <div className="flex items-start gap-3">
+        <div className="relative flex-shrink-0">
+          <Avatar actor={item.actor} />
+          {notificationIcon(item.type)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
+              <span className="font-semibold text-[var(--color-text)]">
+                {item.actor.displayName}
+              </span>{" "}
+              {item.message}
+            </p>
+            {!item.isRead && (
+              <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-gradient-to-br from-pink-400 to-violet-400" />
+            )}
+          </div>
+          {item.referenceLabel && (
+            <p className="mt-1 line-clamp-1 text-xs text-[var(--color-text-faint)]">
+              {item.referenceLabel}
+            </p>
+          )}
+          <p className="mt-2 text-xs text-[var(--color-text-faint)]">
+            {timeAgo(item.createdAt)} ago
+          </p>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+function SummaryCard({
+  unreadCount,
+  requestCount,
+  totalCount,
+}: {
+  unreadCount: number;
+  requestCount: number;
+  totalCount: number;
+}) {
+  return (
+    <aside className="glass-card h-fit p-5 lg:sticky lg:top-36">
+      <div className="mb-5 flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/55 text-[var(--color-text)] ring-1 ring-white/70">
+          <BellIcon />
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-[var(--color-text)]">
+            Activity
+          </p>
+          <p className="text-xs text-[var(--color-text-faint)]">
+            {unreadCount} unread
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
+        <div className="rounded-[8px] border border-white/65 bg-white/35 px-3 py-3">
+          <p className="text-xl font-bold text-[var(--color-text)]">
+            {requestCount}
+          </p>
+          <p className="text-xs text-[var(--color-text-faint)]">Requests</p>
+        </div>
+        <div className="rounded-[8px] border border-white/65 bg-white/35 px-3 py-3">
+          <p className="text-xl font-bold text-[var(--color-text)]">
+            {unreadCount}
+          </p>
+          <p className="text-xs text-[var(--color-text-faint)]">Unread</p>
+        </div>
+        <div className="rounded-[8px] border border-white/65 bg-white/35 px-3 py-3">
+          <p className="text-xl font-bold text-[var(--color-text)]">
+            {totalCount}
+          </p>
+          <p className="text-xs text-[var(--color-text-faint)]">Total</p>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+export default function NotificationsPage() {
+  const [requests, setRequests] = useState(friendRequests);
+  const [acceptedRequests, setAcceptedRequests] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [items, setItems] = useState(activityNotifications);
+
+  const unreadCount = useMemo(
+    () => items.filter((item) => !item.isRead).length,
+    [items],
+  );
+
+  const markRead = (id: string) => {
+    setItems((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, isRead: true } : item,
+      ),
+    );
+  };
+
+  const markAllRead = () => {
+    setItems((current) => current.map((item) => ({ ...item, isRead: true })));
+  };
+
+  const acceptRequest = (id: string) => {
+    setAcceptedRequests((current) => new Set(current).add(id));
+  };
+
+  const deleteRequest = (id: string) => {
+    setRequests((current) => current.filter((request) => request.id !== id));
+    setAcceptedRequests((current) => {
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
+  };
+
+  return (
+    <div>
+      <AppNavbar user={notificationsNavUser} />
+
+      <main className="mx-auto w-full max-w-[1120px] px-6 pb-20 pt-36 sm:px-8 lg:px-10">
+        <motion.header
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between"
+        >
+          <div>
+            <h1
+              className="text-5xl font-bold leading-none text-[var(--color-text)] md:text-7xl"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              notifications
+            </h1>
+            <p
+              className="mt-2 text-3xl font-bold leading-none text-[var(--color-text-muted)] md:text-5xl"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              friend requests & activity
+            </p>
+          </div>
+
+          {unreadCount > 0 && (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={markAllRead}
+              className="w-fit rounded-full border border-[rgba(35,35,35,0.12)] bg-white/45 px-4 py-2 text-sm font-semibold text-[var(--color-text)] transition-colors hover:bg-white/65"
+            >
+              Mark all read
+            </motion.button>
+          )}
+        </motion.header>
+
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="flex flex-col gap-10">
+            <section>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase text-[var(--color-text-faint)]">
+                  Friend requests
+                </h2>
+                <span className="text-xs font-semibold text-[var(--color-text-faint)]">
+                  {requests.length}
+                </span>
+              </div>
+
+              <AnimatePresence mode="popLayout">
+                {requests.length > 0 ? (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {requests.map((request) => (
+                      <FriendRequestCard
+                        key={request.id}
+                        request={request}
+                        status={
+                          acceptedRequests.has(request.id)
+                            ? "accepted"
+                            : undefined
+                        }
+                        onAccept={() => acceptRequest(request.id)}
+                        onDelete={() => deleteRequest(request.id)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-[8px] border border-white/65 bg-white/35 px-4 py-5 text-sm text-[var(--color-text-faint)]"
+                  >
+                    No pending requests.
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </section>
+
+            <section>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase text-[var(--color-text-faint)]">
+                  Latest activity
+                </h2>
+                <span className="text-xs font-semibold text-[var(--color-text-faint)]">
+                  {unreadCount} unread
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                {items.map((item) => (
+                  <ActivityRow
+                    key={item.id}
+                    item={item}
+                    onMarkRead={() => markRead(item.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <SummaryCard
+            unreadCount={unreadCount}
+            requestCount={requests.length}
+            totalCount={items.length + requests.length}
+          />
+        </div>
+      </main>
+    </div>
+  );
+}
