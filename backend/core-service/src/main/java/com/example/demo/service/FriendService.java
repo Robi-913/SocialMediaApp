@@ -131,8 +131,15 @@ public class FriendService {
     public PagedResponseDto<FriendSuggestionDto> getSuggestions(Long userId, int limit) {
         log.info("Fetching friend suggestions for user {}", userId);
 
-        List<FriendSuggestionDto> data = userNodeRepo.findFriendRecommendations(userId)
-                .stream()
+        List<UserNode> recommendations = userNodeRepo.findFriendRecommendations(userId);
+
+        // daca nu are prieteni, returnam useri random
+        if (recommendations.isEmpty()) {
+            log.info("No mutual friends found for user {}, falling back to random users", userId);
+            recommendations = userNodeRepo.findRandomUsers(userId, limit);
+        }
+
+        List<FriendSuggestionDto> data = recommendations.stream()
                 .limit(limit)
                 .map(n -> new FriendSuggestionDto(friendMapper.toMinimalUserFromNode(n), 0))
                 .toList();
@@ -145,16 +152,24 @@ public class FriendService {
     public void createUserNode(Long id, String email, String username, String firstName, String lastName, String avatarUrl) {
         log.info("Creating Neo4j node for user {}", id);
 
-        if (userNodeRepo.existsById(id))
-            throw new ConflictException("User node already exists for id: " + id);
+        if (id == null || email == null || username == null) {
+            log.error("Null value detected: id={}, email={}, username={}", id, email, username);
+            throw new IllegalArgumentException("User id, email, and username must not be null");
+        }
 
-        // Neo4j face upsert la save daca nodul exista il actualizeaza
-        // Aruncam exceptie daca nodul apartine altui utilizator (email diferit)
-        userNodeRepo.save(UserNode.builder()
-                .id(id).email(email).username(username)
-                .firstName(firstName).lastName(lastName)
+        UserNode node = UserNode.builder()
+                .id(id)
+                .email(email)
+                .username(username)
+                .firstName(firstName)
+                .lastName(lastName)
                 .avatarUrl(avatarUrl)
-                .build());
+                .build();
+        if (node.getFriends() == null) {
+            node.setFriends(new java.util.ArrayList<>());
+        }
+
+        userNodeRepo.save(node);
 
         log.info("Neo4j node created for user {}", id);
     }

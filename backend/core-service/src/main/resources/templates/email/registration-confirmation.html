@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="'Welcome to ' + ${appName}">Welcome</title>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:Helvetica,Arial,sans-serif;color:#000000;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       style="background-color:#ffffff;padding:32px 0;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                   style="background-color:#ffffff;border:1px solid #000000;border-radius:4px;overflow:hidden;">
+                <tr>
+                    <td style="background-color:#000000;padding:28px;color:#ffffff;text-align:center;">
+                        <h1 style="margin:0;font-size:28px;letter-spacing:2px;text-transform:uppercase;"
+                            th:text="${appName}">Bubble</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:32px;background-color:#ffffff;color:#000000;">
+                        <h2 style="margin-top:0;color:#000000;font-weight:600;">
+                            Welcome,
+                            <span th:text="${displayName}">User</span>.
+                        </h2>
+                        <p style="font-size:16px;line-height:1.5;color:#000000;">
+                            Your account
+                            (<strong th:text="${username}">username</strong>)
+                            has been created successfully.
+                        </p>
+                        <p style="font-size:16px;line-height:1.5;color:#000000;">
+                            Click the button below to head over to
+                            <span th:text="${appName}">Bubble</span>
+                            and get started:
+                        </p>
+                        <p style="text-align:center;margin:32px 0;">
+                            <a th:href="${frontendUrl}" th:text="'Open ' + ${appName}"
+                               style="background-color:#000000;color:#ffffff;text-decoration:none;
+                                      padding:14px 32px;border-radius:4px;font-weight:bold;
+                                      display:inline-block;letter-spacing:1px;text-transform:uppercase;">
+                                Open App
+                            </a>
+                        </p>
+                        <p style="font-size:14px;color:#000000;line-height:1.5;">
+                            If the button doesn't work, copy this link into your browser:
+                            <br/>
+                            <a th:href="${frontendUrl}" th:text="${frontendUrl}"
+                               style="color:#000000;word-break:break-all;text-decoration:underline;">
+                                https://example.com
+                            </a>
+                        </p>
+                        <hr style="border:none;border-top:1px solid #000000;margin:32px 0;"/>
+                        <p style="font-size:12px;color:#000000;">
+                            If you didn't create this account, please ignore this email.
+                        </p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background-color:#000000;padding:16px;text-align:center;font-size:12px;color:#ffffff;
+                               letter-spacing:1px;text-transform:uppercase;">
+                        &copy; <span th:text="${appName}">Bubble</span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
