@@ -26,6 +26,11 @@ public interface UserNodeRepository extends Neo4jRepository<UserNode, Long> {
             "OR toLower(u.lastName) CONTAINS toLower($name) RETURN u")
     List<UserNode> findByFullNameContaining(String name);
 
+    @Query("MATCH (u:User) WHERE u.id <> $userId " +
+            "AND NOT (u)-[:FRIENDS_WITH]-(:User {id: $userId}) " +
+            "RETURN u ORDER BY rand() LIMIT $limit")
+    List<UserNode> findRandomUsers(Long userId, int limit);
+
     @Query("MATCH (u:User {id: $userId})-[:FRIENDS_WITH*2]-(fof:User) " +
             "WHERE fof.id <> $userId " +
             "AND NOT (u)-[:FRIENDS_WITH]-(fof) " +
