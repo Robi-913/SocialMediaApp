@@ -5,7 +5,7 @@ import Image from "next/image";
 import Button from "./Button";
 
 export interface ProfileUser {
-  id: string;
+  id: number;
   username: string;
   displayName: string;
   avatarUrl: string | null;
@@ -160,10 +160,10 @@ export default function ProfileHero({
                 size="sm"
                 onClick={user.isFriend ? onRemoveFriend : onAddFriend}
               >
-                {user.isFriend ? "Prieten ✓" : "+ Adaugă prieten"}
+                {user.isFriend ? "Remove friend" : "+ Add friend"}
               </Button>
               <Button variant="secondary" size="sm" onClick={onMessage}>
-                Mesaj
+                Message
               </Button>
             </div>
           )}

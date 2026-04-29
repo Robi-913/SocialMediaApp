@@ -2,8 +2,9 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { TransitionLink } from "./PageTransition";
+import { AnimatePresence, motion } from "framer-motion";
 
 interface AppNavbarProps {
   user?: {
@@ -98,7 +99,9 @@ export default function AppNavbar({
   user = { username: "Guest" },
 }: AppNavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [isProfileHovered, setIsProfileHovered] = useState(false);
   const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, opacity: 0 });
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -122,6 +125,12 @@ export default function AppNavbar({
   }, [hoveredKey]);
 
   const initials = user.username.slice(0, 2).toUpperCase();
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    router.push("/login");
+  };
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 px-10 pt-5">
@@ -206,31 +215,72 @@ export default function AppNavbar({
 
         {/* Profile */}
         <div className="flex flex-1 justify-end">
-          <TransitionLink href="/profile">
-            <div
-              className="relative flex items-center justify-center rounded-full overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95"
-              style={{
-                width: 40,
-                height: 40,
-                background: "var(--gradient-linear, #f0f0f0)",
-                border: "1.5px solid rgba(35, 35, 35, 0.1)",
-              }}
-            >
-              {user.avatar ? (
-                <img
-                  src={user.avatar}
-                  alt={user.username}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span
-                  style={{ fontWeight: 700, fontSize: 13, color: "#232323" }}
+          <div
+            className="relative"
+            onMouseEnter={() => setIsProfileHovered(true)}
+            onMouseLeave={() => setIsProfileHovered(false)}
+          >
+            <TransitionLink href="/profile">
+              <div
+                className="relative flex items-center justify-center rounded-full overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95"
+                style={{
+                  width: 40,
+                  height: 40,
+                  background: "var(--gradient-linear, #f0f0f0)",
+                  border: "1.5px solid rgba(35, 35, 35, 0.1)",
+                }}
+              >
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.username}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span
+                    style={{ fontWeight: 700, fontSize: 13, color: "#232323" }}
+                  >
+                    {initials}
+                  </span>
+                )}
+              </div>
+            </TransitionLink>
+
+            {/* Logout Dropdown */}
+            <AnimatePresence>
+              {isProfileHovered && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10, scale: 0.95, x: "-50%" }}
+                  animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
+                  exit={{ opacity: 0, y: 10, scale: 0.95, x: "-50%" }}
+                  transition={{ duration: 0.2 }}
+                  className="absolute left-1/2 top-full mt-3 w-auto min-w-[120px] glass-card overflow-hidden shadow-xl"
+                  style={{ borderRadius: "12px", border: "1px solid rgba(35, 35, 35, 0.08)" }}
                 >
-                  {initials}
-                </span>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full px-5 py-3 text-sm font-semibold text-red-500 hover:bg-[rgba(35,35,35,0.05)] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                    style={{ fontFamily: "var(--font-body)" }}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-4 h-4"
+                    >
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    Log out
+                  </button>
+                </motion.div>
               )}
-            </div>
-          </TransitionLink>
+            </AnimatePresence>
+          </div>
         </div>
       </nav>
     </div>

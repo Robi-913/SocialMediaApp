@@ -1,173 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import PostModal from "./PostModal";
-import type { Post } from "../mock/feeddata";
-import type { FriendSuggestion } from "../mock/feeddata";
-
-// ─── MOCK DATA ────────────────────────────────────────────────────────────────
-// TODO: înlocuiește cu GET /users/:userId/posts și GET /friends
-
-const mockProfilePosts: Post[] = [
-  {
-    id: "p1",
-    content:
-      "the best interfaces disappear. you stop seeing the app and start just living in it. that's what we're building.",
-    mediaUrl:
-      "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&q=80",
-    author: {
-      id: "u1",
-      username: "alexpopescu",
-      displayName: "Alex Popescu",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-    },
-    likeCount: 121,
-    commentCount: 10,
-    isLiked: false,
-    createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-  },
-  {
-    id: "p2",
-    content: "golden hour walks are the best reset button.",
-    mediaUrl:
-      "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80",
-    author: {
-      id: "u1",
-      username: "alexpopescu",
-      displayName: "Alex Popescu",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-    },
-    likeCount: 209,
-    commentCount: 15,
-    isLiked: true,
-    createdAt: new Date(Date.now() - 8 * 3600000).toISOString(),
-  },
-  {
-    id: "p3",
-    content: "reminder that 'done' is better than 'perfect'. ship the thing.",
-    mediaUrl: null,
-    author: {
-      id: "u1",
-      username: "alexpopescu",
-      displayName: "Alex Popescu",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-    },
-    likeCount: 317,
-    commentCount: 42,
-    isLiked: false,
-    createdAt: new Date(Date.now() - 12 * 3600000).toISOString(),
-  },
-  {
-    id: "p4",
-    content:
-      "coffee shop offices are underrated. two oat lattes in and I've shipped more than in a week of WFH.",
-    mediaUrl:
-      "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&q=80",
-    author: {
-      id: "u1",
-      username: "alexpopescu",
-      displayName: "Alex Popescu",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-    },
-    likeCount: 73,
-    commentCount: 19,
-    isLiked: false,
-    createdAt: new Date(Date.now() - 30 * 3600000).toISOString(),
-  },
-  {
-    id: "p5",
-    content:
-      "just found out you can chain CSS @layer with custom properties to build scoped design tokens.",
-    mediaUrl:
-      "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80",
-    author: {
-      id: "u1",
-      username: "alexpopescu",
-      displayName: "Alex Popescu",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-    },
-    likeCount: 55,
-    commentCount: 8,
-    isLiked: true,
-    createdAt: new Date(Date.now() - 48 * 3600000).toISOString(),
-  },
-  {
-    id: "p6",
-    content: "consistency is the only real flex in this industry.",
-    mediaUrl: null,
-    author: {
-      id: "u1",
-      username: "alexpopescu",
-      displayName: "Alex Popescu",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-    },
-    likeCount: 188,
-    commentCount: 31,
-    isLiked: false,
-    createdAt: new Date(Date.now() - 72 * 3600000).toISOString(),
-  },
-];
-
-const mockFriends: FriendSuggestion[] = [
-  {
-    id: "f1",
-    username: "mariapop",
-    displayName: "Maria Pop",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Maria",
-    mutualFriends: 5,
-  },
-  {
-    id: "f2",
-    username: "andrei.dev",
-    displayName: "Andrei Ionescu",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Andrei",
-    mutualFriends: 3,
-  },
-  {
-    id: "f3",
-    username: "raluca.ux",
-    displayName: "Raluca Dinu",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Raluca",
-    mutualFriends: 8,
-  },
-  {
-    id: "f4",
-    username: "bogdan.codes",
-    displayName: "Bogdan Marin",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Bogdan",
-    mutualFriends: 2,
-  },
-  {
-    id: "f5",
-    username: "ioana.vlad",
-    displayName: "Ioana Vlad",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Ioana",
-    mutualFriends: 6,
-  },
-  {
-    id: "f6",
-    username: "stefan.m",
-    displayName: "Stefan Mihai",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Stefan",
-    mutualFriends: 1,
-  },
-  {
-    id: "f7",
-    username: "diana.b",
-    displayName: "Diana Barbu",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Diana",
-    mutualFriends: 9,
-  },
-  {
-    id: "f8",
-    username: "cristi.pop",
-    displayName: "Cristi Pop",
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Cristi",
-    mutualFriends: 4,
-  },
-];
+import Link from "next/link";
+import type { Post, MinimalUserDto } from "../types";
 
 // ─── TAB BAR ─────────────────────────────────────────────────────────────────
 
@@ -176,13 +14,17 @@ type Tab = "posts" | "friends";
 function TabBar({
   active,
   onChange,
+  isOwnProfile,
 }: {
   active: Tab;
   onChange: (t: Tab) => void;
+  isOwnProfile: boolean;
 }) {
+  const tabs: Tab[] = isOwnProfile ? ["posts", "friends"] : ["posts"];
+
   return (
     <div className="flex items-center gap-1 mb-8">
-      {(["posts", "friends"] as Tab[]).map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab}
           onClick={() => onChange(tab)}
@@ -288,7 +130,11 @@ function PostGridCard({ post, onClick }: { post: Post; onClick: () => void }) {
   );
 }
 
-function FriendCard({ friend }: { friend: FriendSuggestion }) {
+function FriendCard({ friend }: { friend: MinimalUserDto }) {
+  const avatar =
+    friend.avatarUrl ||
+    `https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.username}`;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -304,7 +150,7 @@ function FriendCard({ friend }: { friend: FriendSuggestion }) {
           style={{ width: 64, height: 64 }}
         >
           <Image
-            src={friend.avatar}
+            src={avatar}
             alt={friend.displayName}
             width={64}
             height={64}
@@ -314,7 +160,7 @@ function FriendCard({ friend }: { friend: FriendSuggestion }) {
         </div>
       </div>
 
-      <div className="min-w-0 w-full">
+      <Link href={`/profile/${friend.id}`} className="min-w-0 w-full block hover:opacity-80 transition-opacity">
         <p
           className="font-semibold text-sm text-[var(--color-text)] truncate"
           style={{ fontFamily: "var(--font-display)" }}
@@ -324,10 +170,7 @@ function FriendCard({ friend }: { friend: FriendSuggestion }) {
         <p className="text-xs text-[var(--color-text-faint)] truncate">
           @{friend.username}
         </p>
-        <p className="text-xs text-[var(--color-text-faint)] mt-1">
-          {friend.mutualFriends} prieteni comuni
-        </p>
-      </div>
+      </Link>
 
       <div className="flex gap-2 w-full">
         <motion.button
@@ -340,28 +183,78 @@ function FriendCard({ friend }: { friend: FriendSuggestion }) {
         >
           Mesaj
         </motion.button>
-        <motion.button
-          whileTap={{ scale: 0.95 }}
-          className="flex-1 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text)]"
+        <Link
+          href={`/profile/${friend.id}`}
+          className="flex-1 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text)] flex items-center justify-center hover:bg-[rgba(35,35,35,0.05)] transition-colors"
           style={{
             border: "1px solid rgba(35,35,35,0.15)",
             fontFamily: "var(--font-body)",
           }}
         >
-          Profil
-        </motion.button>
+          Profile
+        </Link>
       </div>
     </motion.div>
   );
 }
 
-export default function ProfileTabs() {
+export default function ProfileTabs({ userId, isOwnProfile = true }: { userId: number; isOwnProfile?: boolean }) {
   const [activeTab, setActiveTab] = useState<Tab>("posts");
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [friends, setFriends] = useState<MinimalUserDto[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
+  const [loadingFriends, setLoadingFriends] = useState(true);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const fetchPosts = async () => {
+      setLoadingPosts(true);
+      try {
+        const res = await fetch(`/api/users/${userId}/posts?limit=50`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setPosts(data.data ?? []);
+        }
+      } catch (err) {
+        console.error("Failed to load user posts", err);
+      } finally {
+        setLoadingPosts(false);
+      }
+    };
+
+    const fetchFriends = async () => {
+      setLoadingFriends(true);
+      try {
+        const res = await fetch(`/api/friends?limit=50`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setFriends(data.data ?? []);
+        }
+      } catch (err) {
+        console.error("Failed to load user friends", err);
+      } finally {
+        setLoadingFriends(false);
+      }
+    };
+
+    fetchPosts();
+    if (isOwnProfile) {
+      fetchFriends();
+    }
+  }, [userId, isOwnProfile]);
 
   return (
     <div className="w-full">
-      <TabBar active={activeTab} onChange={setActiveTab} />
+      <TabBar active={activeTab} onChange={setActiveTab} isOwnProfile={isOwnProfile} />
 
       <AnimatePresence mode="wait">
         {activeTab === "posts" ? (
@@ -372,13 +265,17 @@ export default function ProfileTabs() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25 }}
           >
-            {mockProfilePosts.length === 0 ? (
+            {loadingPosts ? (
+              <div className="flex justify-center py-16">
+                <div className="w-6 h-6 border-2 border-[var(--color-periwinkle)] border-t-[var(--color-black)] rounded-full animate-spin" />
+              </div>
+            ) : posts.length === 0 ? (
               <div className="flex flex-col items-center py-16 text-[var(--color-text-faint)]">
-                <p className="text-sm">Niciun post încă.</p>
+                <p className="text-sm">No posts yet</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-4">
-                {mockProfilePosts.map((post, i) => (
+                {posts.map((post, i) => (
                   <motion.div
                     key={post.id}
                     initial={{ opacity: 0, y: 12 }}
@@ -402,23 +299,32 @@ export default function ProfileTabs() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25 }}
           >
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-              {mockFriends.map((friend, i) => (
-                <motion.div
-                  key={friend.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                >
-                  <FriendCard friend={friend} />
-                </motion.div>
-              ))}
-            </div>
+            {loadingFriends ? (
+              <div className="flex justify-center py-16">
+                <div className="w-6 h-6 border-2 border-[var(--color-periwinkle)] border-t-[var(--color-black)] rounded-full animate-spin" />
+              </div>
+            ) : friends.length === 0 ? (
+              <div className="flex flex-col items-center py-16 text-[var(--color-text-faint)]">
+                <p className="text-sm">No friends yet</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+                {friends.map((friend, i) => (
+                  <motion.div
+                    key={friend.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                  >
+                    <FriendCard friend={friend} />
+                  </motion.div>
+                ))}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Refolosim PostModal existent */}
       <PostModal post={selectedPost} onClose={() => setSelectedPost(null)} />
     </div>
   );

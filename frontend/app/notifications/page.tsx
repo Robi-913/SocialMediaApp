@@ -1,17 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import AppNavbar from "../components/Navbar";
-import {
-  activityNotifications,
-  friendRequests,
-  notificationsNavUser,
-  type ActivityNotification,
-  type FriendRequest,
-  type NotificationActor,
-} from "./data";
+import { activityNotifications, type ActivityNotification } from "./data";
+import type { MinimalUserDto } from "../types";
+
+export interface PendingFriendRequestDto {
+  requestId: number;
+  fromUser: MinimalUserDto;
+  createdAt: string;
+}
 
 function timeAgo(dateString: string): string {
   const diff = Date.now() - new Date(dateString).getTime();
@@ -24,20 +24,21 @@ function timeAgo(dateString: string): string {
 }
 
 function Avatar({
-  actor,
+  user,
   size = 44,
 }: {
-  actor: NotificationActor;
+  user: MinimalUserDto;
   size?: number;
 }) {
+  const avatar = user.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`;
   return (
     <div
       className="rounded-full overflow-hidden flex-shrink-0 ring-2 ring-white/70"
       style={{ width: size, height: size }}
     >
       <Image
-        src={actor.avatar}
-        alt={actor.displayName}
+        src={avatar}
+        alt={user.displayName}
         width={size}
         height={size}
         className="h-full w-full object-cover"
@@ -147,13 +148,15 @@ function notificationIcon(type: ActivityNotification["type"]) {
   );
 }
 
+import Link from "next/link";
+
 function FriendRequestCard({
   request,
   status,
   onAccept,
   onDelete,
 }: {
-  request: FriendRequest;
+  request: PendingFriendRequestDto;
   status?: "accepted";
   onAccept: () => void;
   onDelete: () => void;
@@ -166,20 +169,20 @@ function FriendRequestCard({
       exit={{ opacity: 0, y: -8 }}
       className="glass-card p-4"
     >
-      <div className="flex items-center gap-3">
-        <Avatar actor={request.actor} size={48} />
+      <Link href={`/profile/${request.fromUser.id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+        <Avatar user={request.fromUser} size={48} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-[var(--color-text)]">
-            {request.actor.displayName}
+            {request.fromUser.displayName}
           </p>
           <p className="truncate text-xs text-[var(--color-text-faint)]">
-            @{request.actor.username} · {request.mutualFriends} mutual friends
+            @{request.fromUser.username}
           </p>
           <p className="mt-1 text-xs text-[var(--color-text-faint)]">
-            {timeAgo(request.requestedAt)} ago
+            {timeAgo(request.createdAt)} ago
           </p>
         </div>
-      </div>
+      </Link>
 
       <div className="mt-4 flex items-center gap-2">
         {status === "accepted" ? (
@@ -226,14 +229,13 @@ function ActivityRow({
       layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`glass-card cursor-pointer p-4 transition-transform hover:-translate-y-0.5 ${
-        item.isRead ? "opacity-80" : ""
-      }`}
+      className={`glass-card cursor-pointer p-4 transition-transform hover:-translate-y-0.5 ${item.isRead ? "opacity-80" : ""
+        }`}
       onClick={onMarkRead}
     >
       <div className="flex items-start gap-3">
         <div className="relative flex-shrink-0">
-          <Avatar actor={item.actor} />
+          <Avatar user={{ id: 0, username: item.actor.username, displayName: item.actor.displayName, avatarUrl: item.actor.avatar }} />
           {notificationIcon(item.type)}
         </div>
         <div className="min-w-0 flex-1">
@@ -312,11 +314,44 @@ function SummaryCard({
 }
 
 export default function NotificationsPage() {
-  const [requests, setRequests] = useState(friendRequests);
-  const [acceptedRequests, setAcceptedRequests] = useState<Set<string>>(
+  const [mounted, setMounted] = useState(false);
+  const [navUser, setNavUser] = useState({
+    username: "User",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=user",
+  });
+  const [requests, setRequests] = useState<PendingFriendRequestDto[]>([]);
+  const [acceptedRequests, setAcceptedRequests] = useState<Set<number>>(
     () => new Set(),
   );
   const [items, setItems] = useState(activityNotifications);
+
+  useEffect(() => {
+    setMounted(true);
+
+    const stored = localStorage.getItem("user");
+    if (stored) {
+      try {
+        const u = JSON.parse(stored);
+        setNavUser({
+          username: u.username ?? "User",
+          avatar:
+            u.avatarUrl ||
+            `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.username ?? "user"}`,
+        });
+      } catch {}
+    }
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    fetch("/api/friends/requests?limit=50", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        setRequests(data.data ?? []);
+      })
+      .catch((err) => console.error("Failed to fetch friend requests", err));
+  }, []);
 
   const unreadCount = useMemo(
     () => items.filter((item) => !item.isRead).length,
@@ -335,22 +370,58 @@ export default function NotificationsPage() {
     setItems((current) => current.map((item) => ({ ...item, isRead: true })));
   };
 
-  const acceptRequest = (id: string) => {
-    setAcceptedRequests((current) => new Set(current).add(id));
+  const acceptRequest = async (id: number) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch(`/api/friends/request/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: "ACCEPT" }),
+      });
+      if (res.ok) {
+        setAcceptedRequests((current) => new Set(current).add(id));
+      }
+    } catch (err) {
+      console.error("Error accepting request", err);
+    }
   };
 
-  const deleteRequest = (id: string) => {
-    setRequests((current) => current.filter((request) => request.id !== id));
-    setAcceptedRequests((current) => {
-      const next = new Set(current);
-      next.delete(id);
-      return next;
-    });
+  const deleteRequest = async (id: number) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch(`/api/friends/request/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: "REJECT" }),
+      });
+      if (res.ok) {
+        setRequests((current) => current.filter((request) => request.requestId !== id));
+        setAcceptedRequests((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        });
+      }
+    } catch (err) {
+      console.error("Error rejecting request", err);
+    }
   };
+
+  if (!mounted) return null;
 
   return (
     <div>
-      <AppNavbar user={notificationsNavUser} />
+      <AppNavbar user={navUser} />
 
       <main className="mx-auto w-full max-w-[1120px] px-6 pb-20 pt-36 sm:px-8 lg:px-10">
         <motion.header
@@ -403,15 +474,15 @@ export default function NotificationsPage() {
                   <div className="grid gap-4 md:grid-cols-2">
                     {requests.map((request) => (
                       <FriendRequestCard
-                        key={request.id}
+                        key={request.requestId}
                         request={request}
                         status={
-                          acceptedRequests.has(request.id)
+                          acceptedRequests.has(request.requestId)
                             ? "accepted"
                             : undefined
                         }
-                        onAccept={() => acceptRequest(request.id)}
-                        onDelete={() => deleteRequest(request.id)}
+                        onAccept={() => acceptRequest(request.requestId)}
+                        onDelete={() => deleteRequest(request.requestId)}
                       />
                     ))}
                   </div>

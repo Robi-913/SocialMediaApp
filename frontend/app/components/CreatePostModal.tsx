@@ -66,8 +66,9 @@ export default function CreatePostModal({
     reader.onload = (ev) => {
       const result = ev.target?.result as string;
       setMediaPreview(result);
-      // TODO: upload real → POST /upload/image → setMediaUrl(response.url)
-      setMediaUrl(result); // mock: folosim base64 preview ca url
+      // Backend-ul nu suportă upload de fișiere încă (dacă trimitem base64 pică validarea @Size)
+      // Folosim un mock URL pentru moment până implementăm MinIO/S3
+      setMediaUrl("https://picsum.photos/seed/post/600/400");
     };
     reader.readAsDataURL(file);
   };

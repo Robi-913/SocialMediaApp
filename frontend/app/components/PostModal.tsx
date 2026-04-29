@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import type { Post } from "../mock/feeddata";
+import type { Post } from "../types";
 
 function timeAgo(dateString: string): string {
   const diff = Date.now() - new Date(dateString).getTime();
@@ -46,59 +46,29 @@ function Avatar({
   );
 }
 
+// (vom folosi tipul Comment intern în acest fișier, sau îl importăm din types mai târziu)
 interface Comment {
-  id: string;
+  id: number;
   content: string;
-  author: { displayName: string; username: string; avatar: string };
+  author: { displayName: string; username: string; avatarUrl: string | null };
   createdAt: string;
 }
 
-function getMockComments(): Comment[] {
-  return [
-    {
-      id: "c1",
-      content:
-        "total de acord, exact asta simt când folosesc produse bine gândite 🙌",
-      author: {
-        displayName: "Ioana Vlad",
-        username: "ioana.vlad",
-        avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Ioana",
-      },
-      createdAt: new Date(Date.now() - 30 * 60000).toISOString(),
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeComment(raw: any): Comment {
+  return {
+    id: Number(raw.id),
+    content: raw.content,
+    author: {
+      displayName: raw.author?.displayName ?? "User",
+      username: raw.author?.username ?? "user",
+      avatarUrl: raw.author?.avatarUrl ?? null,
     },
-    {
-      id: "c2",
-      content:
-        "asta e filozofia din spatele oricărui produs mare. greu de executat, ușor de enunțat.",
-      author: {
-        displayName: "Stefan Mihai",
-        username: "stefan.m",
-        avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Stefan",
-      },
-      createdAt: new Date(Date.now() - 55 * 60000).toISOString(),
-    },
-    {
-      id: "c3",
-      content: "bubble o să ajungă acolo, am încredere 🫧",
-      author: {
-        displayName: "Diana Barbu",
-        username: "diana.b",
-        avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Diana",
-      },
-      createdAt: new Date(Date.now() - 80 * 60000).toISOString(),
-    },
-    {
-      id: "c4",
-      content:
-        "exact mindset-ul corect când construiești ceva pentru oameni reali",
-      author: {
-        displayName: "Raul Marian",
-        username: "raul.marian",
-        avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Raul",
-      },
-      createdAt: new Date(Date.now() - 100 * 60000).toISOString(),
-    },
-  ];
+    createdAt:
+      typeof raw.createdAt === "string"
+        ? raw.createdAt
+        : new Date(raw.createdAt).toISOString(),
+  };
 }
 
 function CommentItem({ comment, index }: { comment: Comment; index: number }) {
@@ -114,7 +84,10 @@ function CommentItem({ comment, index }: { comment: Comment; index: number }) {
       className="flex gap-3"
     >
       <Avatar
-        src={comment.author.avatar}
+        src={
+          comment.author.avatarUrl ||
+          `https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.author.username}`
+        }
         name={comment.author.displayName}
         size={30}
       />
@@ -152,11 +125,24 @@ export default function PostModal({ post, onClose }: PostModalProps) {
   const commentsEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (post) {
-      setComments(getMockComments());
-      setLiked(post.isLiked);
-      setLikeCount(post.likeCount);
-      setTimeout(() => inputRef.current?.focus(), 400);
+    if (!post) return;
+    setLiked(post.isLiked);
+    setLikeCount(post.likeCount);
+    setComments([]);
+    setTimeout(() => inputRef.current?.focus(), 400);
+
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+
+    if (token) {
+      fetch(`/api/posts/${post.id}/comments?page=1&limit=50`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => res.ok ? res.json() : null)
+        .then((data) => {
+          if (data?.data) setComments(data.data.map(normalizeComment));
+        })
+        .catch(console.error);
     }
   }, [post]);
 
@@ -176,32 +162,69 @@ export default function PostModal({ post, onClose }: PostModalProps) {
   }, [post]);
 
   const handleLike = () => {
-    setLiked((v) => !v);
-    setLikeCount((c) => (liked ? c - 1 : c + 1));
-    // TODO: POST /posts/:id/like
+    const newLiked = !liked;
+    setLiked(newLiked);
+    setLikeCount((c) => (newLiked ? c + 1 : c - 1));
+
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    if (token && post) {
+      fetch(`/api/posts/${post.id}/like`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(console.error);
+    }
   };
 
   const handleSubmitComment = () => {
-    if (!newComment.trim()) return;
-    setComments((prev) => [
-      ...prev,
-      {
-        id: `new-${Date.now()}`,
-        content: newComment.trim(),
-        author: {
-          displayName: "Alex Popescu",
-          username: "alexpopescu",
-          avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex",
-        },
-        createdAt: new Date().toISOString(),
+    if (!newComment.trim() || !post) return;
+
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    const storedUser = typeof window !== "undefined"
+      ? (() => { try { return JSON.parse(localStorage.getItem("user") ?? "null"); } catch { return null; } })()
+      : null;
+
+    const optimisticComment: Comment = {
+      id: Date.now(), // ID temporar numeric
+      content: newComment.trim(),
+      author: {
+        displayName: storedUser?.displayName ?? "Tu",
+        username: storedUser?.username ?? "me",
+        avatarUrl: storedUser?.avatarUrl ?? null,
       },
-    ]);
+      createdAt: new Date().toISOString(),
+    };
+
+    setComments((prev) => [...prev, optimisticComment]);
     setNewComment("");
     setTimeout(
       () => commentsEndRef.current?.scrollIntoView({ behavior: "smooth" }),
-      100,
+      100
     );
-    // TODO: POST /posts/:id/comments
+
+    if (token) {
+      fetch(`/api/posts/${post.id}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ content: optimisticComment.content }),
+      })
+        .then((res) => res.ok ? res.json() : null)
+        .then((data) => {
+          if (data) {
+            // înlocuim comentariul optimist cu cel real de la server
+            setComments((prev) =>
+              prev.map((c) =>
+                c.id === optimisticComment.id ? normalizeComment(data) : c
+              )
+            );
+          }
+        })
+        .catch(console.error);
+    }
   };
 
   return (
@@ -259,7 +282,10 @@ export default function PostModal({ post, onClose }: PostModalProps) {
               <div className="px-6 pb-4 flex-shrink-0">
                 <div className="flex items-center gap-3 mb-4">
                   <Avatar
-                    src={post.author.avatar}
+                    src={
+                      post.author.avatarUrl ||
+                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author.username}`
+                    }
                     name={post.author.displayName}
                     size={40}
                   />
@@ -380,8 +406,13 @@ export default function PostModal({ post, onClose }: PostModalProps) {
               {/* Comment input */}
               <div className="px-6 py-4 flex-shrink-0 flex items-center gap-3 border-t border-[var(--color-periwinkle)]/20">
                 <Avatar
-                  src="https://api.dicebear.com/7.x/avataaars/svg?seed=Alex"
-                  name="Alex"
+                  src={(() => {
+                    try {
+                      const u = JSON.parse(localStorage.getItem("user") ?? "null");
+                      return u?.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${u?.username ?? "me"}`;
+                    } catch { return "https://api.dicebear.com/7.x/avataaars/svg?seed=me"; }
+                  })()}
+                  name="Tu"
                   size={32}
                 />
                 <div className="glass flex-1 flex items-center gap-2 px-4 py-2.5 rounded-full">

@@ -105,8 +105,9 @@ export default function EditProfileModal({
     reader.onload = (ev) => {
       const result = ev.target?.result as string;
       setAvatarPreview(result);
-      // TODO: POST /upload/image → setAvatarUrl(response.url)
-      setAvatarUrl(result); // mock
+      // Backend-ul nu suportă upload de fișiere încă (dacă trimitem base64 pică validarea @Size)
+      // Folosim un mock URL
+      setAvatarUrl(`https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`);
     };
     reader.readAsDataURL(file);
   };

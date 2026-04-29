@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import Link from "next/link";
 import type { FriendSuggestion, Notification } from "../mock/feeddata";
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
@@ -111,45 +112,97 @@ function SidebarCard({
   );
 }
 
-// ─── FRIEND SUGGESTIONS ───────────────────────────────────────────────────────
+
 
 function FriendSuggestions({
   suggestions,
 }: {
   suggestions: FriendSuggestion[];
 }) {
-  const [added, setAdded] = useState<Set<string>>(new Set());
+  const [added, setAdded] = useState<Set<number>>(new Set());
 
-  const handleAdd = (id: string) => {
-    setAdded((prev) => new Set([...prev, id]));
-    // TODO: call POST /friends/request/:userId
+  // Load persisted added friends from local storage
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("pendingRequests");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setAdded(new Set(parsed));
+        }
+      }
+    } catch (e) { }
+  }, []);
+
+  const handleAdd = async (id: number) => {
+    setAdded((prev) => {
+      const next = new Set([...prev, id]);
+      localStorage.setItem("pendingRequests", JSON.stringify(Array.from(next)));
+      return next;
+    });
+
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    if (!token) return;
+
+    try {
+      const res = await fetch(`/api/friends/request/${id}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setAdded((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          localStorage.setItem("pendingRequests", JSON.stringify(Array.from(next)));
+          return next;
+        });
+      }
+    } catch (err) {
+      console.error("Friend request error:", err);
+      setAdded((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        localStorage.setItem("pendingRequests", JSON.stringify(Array.from(next)));
+        return next;
+      });
+    }
   };
 
   return (
     <SidebarCard>
       <h3 className="text-sm font-semibold text-[#232323] mb-3 px-1">
-        Sugestii de prieteni
+        Friend Suggestions
       </h3>
       <div className="flex flex-col gap-0.5">
         {suggestions.map((s, i) => (
           <motion.div
-            key={s.id}
+            key={s.user.id}
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.06, duration: 0.3 }}
             className="flex items-center gap-2.5 px-1 py-2 rounded-xl hover:bg-white/50 transition-colors"
           >
-            <Avatar src={s.avatar} name={s.displayName} size={34} />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-[#232323] truncate leading-tight">
-                {s.displayName}
-              </p>
-              <p className="text-[10px] text-[#232323]/45 truncate">
-                {s.mutualFriends} prieteni comuni
-              </p>
-            </div>
+            <Link href={`/profile/${s.user.id}`} className="flex items-center gap-2.5 flex-1 min-w-0 hover:opacity-80 transition-opacity">
+              <Avatar
+                src={
+                  s.user.avatarUrl ||
+                  `https://api.dicebear.com/7.x/avataaars/svg?seed=${s.user.username}`
+                }
+                name={s.user.displayName}
+                size={34}
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-[#232323] truncate leading-tight">
+                  {s.user.displayName}
+                </p>
+                <p className="text-[10px] text-[#232323]/45 truncate">
+                  {s.mutualFriendsCount} mutual friends
+                </p>
+              </div>
+            </Link>
             <AnimatePresence mode="wait">
-              {added.has(s.id) ? (
+              {added.has(s.user.id) ? (
                 <motion.div
                   key="added"
                   initial={{ scale: 0.8, opacity: 0 }}
@@ -175,7 +228,7 @@ function FriendSuggestions({
               ) : (
                 <motion.button
                   key="add"
-                  onClick={() => handleAdd(s.id)}
+                  onClick={() => handleAdd(s.user.id)}
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   whileHover={{ scale: 1.05 }}
@@ -266,9 +319,8 @@ function NotificationsList({
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.05, duration: 0.3 }}
             onClick={() => markRead(n.id)}
-            className={`flex items-start gap-2.5 px-1 py-2 rounded-xl transition-colors cursor-pointer ${
-              !n.isRead ? "bg-white/60 hover:bg-white/70" : "hover:bg-white/40"
-            }`}
+            className={`flex items-start gap-2.5 px-1 py-2 rounded-xl transition-colors cursor-pointer ${!n.isRead ? "bg-white/60 hover:bg-white/70" : "hover:bg-white/40"
+              }`}
           >
             <div className="relative flex-shrink-0 mt-0.5">
               <Avatar

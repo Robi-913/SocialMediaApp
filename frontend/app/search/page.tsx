@@ -1,18 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import AppNavbar from "../components/Navbar";
-import {
-  explorePosts,
-  recentSearches,
-  searchNavUser,
-  searchPeople,
-  type RecentSearch,
-  type SearchPerson,
-  type SearchPost,
-} from "./data";
+import { recentSearches, type RecentSearch } from "./data";
+import type { Post, MinimalUserDto } from "../types";
 
 function timeAgo(dateString: string): string {
   const diff = Date.now() - new Date(dateString).getTime();
@@ -202,30 +195,35 @@ function RecentSearchRow({ item }: { item: RecentSearch }) {
   );
 }
 
+import Link from "next/link";
+
 function PersonResult({
   person,
   isFriend,
   onToggle,
 }: {
-  person: SearchPerson;
+  person: MinimalUserDto;
   isFriend: boolean;
   onToggle: () => void;
 }) {
+  const avatar = person.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${person.username}`;
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-white/45"
     >
-      <Avatar src={person.avatar} name={person.displayName} size={42} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-[var(--color-text)]">
-          {person.displayName}
-        </p>
-        <p className="truncate text-xs text-[var(--color-text-faint)]">
-          @{person.username} · {person.mutualFriends} mutual friends
-        </p>
-      </div>
+      <Link href={`/profile/${person.id}`} className="flex items-center gap-3 min-w-0 flex-1 hover:opacity-80 transition-opacity">
+        <Avatar src={avatar} name={person.displayName} size={42} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-[var(--color-text)]">
+            {person.displayName}
+          </p>
+          <p className="truncate text-xs text-[var(--color-text-faint)]">
+            @{person.username}
+          </p>
+        </div>
+      </Link>
       <FollowButton isFriend={isFriend} onClick={onToggle} />
     </motion.div>
   );
@@ -239,10 +237,10 @@ function SearchPanel({
   onToggleFriend,
 }: {
   query: string;
-  people: SearchPerson[];
-  posts: SearchPost[];
-  followed: Set<string>;
-  onToggleFriend: (id: string) => void;
+  people: MinimalUserDto[];
+  posts: Post[];
+  followed: Set<number>;
+  onToggleFriend: (id: number) => void;
 }) {
   const hasQuery = query.trim().length > 0;
 
@@ -253,16 +251,11 @@ function SearchPanel({
       className="glass-card max-w-3xl p-4"
     >
       {!hasQuery ? (
-        <>
-          <h2 className="mb-2 px-2 text-sm font-semibold text-[var(--color-text)]">
-            Recent searches
-          </h2>
-          <div className="flex flex-col gap-1">
-            {recentSearches.map((item) => (
-              <RecentSearchRow key={item.id} item={item} />
-            ))}
-          </div>
-        </>
+        <div className="flex flex-col items-center justify-center py-12">
+          <p className="text-sm text-[var(--color-text-faint)]" style={{ fontFamily: "var(--font-body)" }}>
+            Începe să scrii pentru a căuta utilizatori sau postări...
+          </p>
+        </div>
       ) : (
         <div className="flex flex-col gap-5">
           <div>
@@ -309,11 +302,12 @@ function SearchPanel({
   );
 }
 
-function CompactPostResult({ post }: { post: SearchPost }) {
+function CompactPostResult({ post }: { post: Post }) {
+  const avatar = post.author.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author.username}`;
   return (
     <article className="rounded-xl border border-white/65 bg-white/35 p-3">
-      <div className="mb-2 flex items-center gap-2">
-        <Avatar src={post.author.avatar} name={post.author.displayName} size={28} />
+      <Link href={`/profile/${post.author.id}`} className="mb-2 flex items-center gap-2 hover:opacity-80 transition-opacity w-fit">
+        <Avatar src={avatar} name={post.author.displayName} size={28} />
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold text-[var(--color-text)]">
             {post.author.displayName}
@@ -322,7 +316,7 @@ function CompactPostResult({ post }: { post: SearchPost }) {
             {timeAgo(post.createdAt)}
           </p>
         </div>
-      </div>
+      </Link>
       <p className="line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)]">
         {post.content}
       </p>
@@ -335,10 +329,11 @@ function PostCard({
   isFriend,
   onToggleFriend,
 }: {
-  post: SearchPost;
+  post: Post;
   isFriend: boolean;
   onToggleFriend: () => void;
 }) {
+  const avatar = post.author.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author.username}`;
   return (
     <motion.article
       initial={{ opacity: 0, y: 16 }}
@@ -347,8 +342,8 @@ function PostCard({
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       className="glass-card flex min-h-[410px] flex-col overflow-hidden p-5"
     >
-      <div className="mb-4 flex items-center gap-3">
-        <Avatar src={post.author.avatar} name={post.author.displayName} />
+      <Link href={`/profile/${post.author.id}`} className="mb-4 flex items-center gap-3 w-fit hover:opacity-80 transition-opacity">
+        <Avatar src={avatar} name={post.author.displayName} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-[var(--color-text)]">
             {post.author.displayName}
@@ -357,13 +352,18 @@ function PostCard({
             {timeAgo(post.createdAt)} ago
           </p>
         </div>
-      </div>
+      </Link>
 
       <div
-        className="mb-4 w-full rounded-[8px] border border-white/55 bg-[#d7d7d7]"
+        className="mb-4 w-full rounded-[8px] border border-white/55 bg-[#d7d7d7] overflow-hidden flex items-center justify-center"
         style={{ aspectRatio: "4 / 3" }}
-        aria-hidden="true"
-      />
+      >
+        {post.mediaUrl ? (
+           <Image src={post.mediaUrl} alt="Post media" width={400} height={300} className="w-full h-full object-cover" unoptimized />
+        ) : (
+           <span className="text-[var(--color-text-faint)] text-xs">No media</span>
+        )}
+      </div>
 
       <p className="line-clamp-3 text-sm leading-relaxed text-[var(--color-text-muted)]">
         {post.content}
@@ -389,38 +389,81 @@ function PostCard({
 export default function SearchPage() {
   const [query, setQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const [followed, setFollowed] = useState<Set<string>>(
-    () => new Set(searchPeople.filter((person) => person.isFriend).map((person) => person.id)),
-  );
+  const [followed, setFollowed] = useState<Set<number>>(new Set());
+  
+  const [people, setPeople] = useState<MinimalUserDto[]>([]);
+  const [allPosts, setAllPosts] = useState<Post[]>([]);
+  const [navUser, setNavUser] = useState({
+    username: "User",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=user",
+  });
+
+  useEffect(() => {
+    const stored = localStorage.getItem("user");
+    if (stored) {
+      try {
+        const u = JSON.parse(stored);
+        setNavUser({
+          username: u.username ?? "User",
+          avatar:
+            u.avatarUrl ||
+            `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.username ?? "user"}`,
+        });
+      } catch {}
+    }
+
+    const token = localStorage.getItem("token");
+    if (token) {
+      // Fetch explore posts (folosim feed-ul ca substitute pt explore posts)
+      fetch("/api/feed?limit=50", { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.json())
+        .then(data => setAllPosts(data.data ?? []))
+        .catch(console.error);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!query.trim()) {
+      setPeople([]);
+      return;
+    }
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const timeout = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&limit=10`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setPeople(data.data ?? []);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [query]);
 
   const normalizedQuery = query.trim().toLowerCase();
 
-  const filteredPeople = useMemo(() => {
-    if (!normalizedQuery) return [];
-    return searchPeople.filter((person) => {
-      return [person.displayName, person.username, person.bio]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedQuery);
-    });
-  }, [normalizedQuery]);
-
   const filteredPosts = useMemo(() => {
     if (!normalizedQuery) return [];
-    return explorePosts.filter((post) => {
-      return [post.content, post.author.displayName, post.author.username, ...post.tags]
+    return allPosts.filter((post) => {
+      return [post.content, post.author.displayName, post.author.username]
         .join(" ")
         .toLowerCase()
         .includes(normalizedQuery);
     });
-  }, [normalizedQuery]);
+  }, [allPosts, normalizedQuery]);
 
   const handleCancel = () => {
     setQuery("");
     setIsSearching(false);
   };
 
-  const toggleFriend = (id: string) => {
+  const toggleFriend = (id: number) => {
     setFollowed((current) => {
       const next = new Set(current);
       if (next.has(id)) {
@@ -434,7 +477,7 @@ export default function SearchPage() {
 
   return (
     <div>
-      <AppNavbar user={searchNavUser} />
+      <AppNavbar user={navUser} />
 
       <main className="mx-auto w-full max-w-[1280px] px-6 pb-20 pt-36 sm:px-8 lg:px-10">
         <motion.section
@@ -472,7 +515,7 @@ export default function SearchPage() {
             <SearchPanel
               key="search-panel"
               query={query}
-              people={filteredPeople}
+              people={people}
               posts={filteredPosts}
               followed={followed}
               onToggleFriend={toggleFriend}
@@ -489,7 +532,7 @@ export default function SearchPage() {
                 Posts from everywhere
               </p>
               <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {explorePosts.map((post) => (
+                {allPosts.map((post) => (
                   <PostCard
                     key={post.id}
                     post={post}
