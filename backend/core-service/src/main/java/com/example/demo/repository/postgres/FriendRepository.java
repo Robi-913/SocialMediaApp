@@ -25,4 +25,8 @@ public interface FriendRepository extends JpaRepository<Friend, Long> {
     boolean existsByRequesterIdAndReceiverIdAndStatus(
             Long requesterId, Long receiverId, FriendStatus status
     );
+
+    @Query("SELECT COUNT(f) FROM Friend f WHERE f.status = :status " +
+            "AND (f.requester.id = :userId OR f.receiver.id = :userId)")
+    int countByUserIdAndStatus(Long userId, FriendStatus status);
 }
