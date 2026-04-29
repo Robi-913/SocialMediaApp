@@ -82,6 +82,15 @@ public class PostController {
         return ResponseEntity.ok(postService.addComment(postId, userId(jwt), dto));
     }
 
+    // PUT /posts/:postId
+    @PutMapping("/{postId}")
+    public ResponseEntity<PostDto> updatePost(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long postId,
+            @Valid @RequestBody CreatePostDto dto) {
+        return ResponseEntity.ok(postService.updatePost(postId, userId(jwt), dto));
+    }
+
     // DELETE /posts/:postId/comments/:commentId
     @DeleteMapping("/{postId}/comments/{commentId}")
     public ResponseEntity<Void> deleteComment(

@@ -126,6 +126,22 @@ public class PostService {
         return postMapper.toCommentDto(comment);
     }
 
+    // PUT /posts/:postId
+    @Transactional
+    public PostDto updatePost(Long postId, Long currentUserId, CreatePostDto dto) {
+        log.info("User {} updating post {}", currentUserId, postId);
+        Post post = postRepo.findById(postId)
+                .orElseThrow(() -> new NotFoundException("Post not found"));
+
+        if (!post.getAuthor().getId().equals(currentUserId))
+            throw new UnauthorizedException("Not authorized to update this post");
+
+        post.setSubject(dto.content());
+        post.setDescription(dto.content());
+        // @Transactional - nu avem nevoie de save pt JPA
+        return feedMapper.toPostDto(post, currentUserId);
+    }
+
     // DELETE /posts/:postId/comments/:commentId
     @Transactional
     public void deleteComment(Long commentId, Long currentUserId) {
