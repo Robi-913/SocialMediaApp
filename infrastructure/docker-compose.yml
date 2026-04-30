@@ -124,6 +124,49 @@ services:
     networks:
       - app-network
 
+  postgres-seed:
+    image: postgres:17
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core-service:
+        condition: service_started
+    volumes:
+      - ../scripts:/scripts:ro
+    environment:
+      PGPASSWORD: postgres
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        echo "Waiting 10s for core-service Flyway migrations to finish...";
+        sleep 10;
+        echo "Running seed.sql (with retry in case Flyway is still running)...";
+        until psql -h postgres -U postgres -d core_db -f /scripts/seed.sql; do
+          echo "Schema not ready yet, retrying in 5s...";
+          sleep 5;
+        done;
+        echo "Postgres seed complete.";
+    restart: "no"
+    networks:
+      - app-network
+
+  neo4j-seed:
+    image: neo4j:5
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    volumes:
+      - ../scripts:/scripts:ro
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        echo "Running seed.cypher...";
+        cypher-shell -a bolt://neo4j:7687 -u neo4j -p neo4jpassword -f /scripts/seed.cypher;
+        echo "Neo4j seed complete.";
+    restart: "no"
+    networks:
+      - app-network
+
 volumes:
   postgres_data:
   neo4j_data:

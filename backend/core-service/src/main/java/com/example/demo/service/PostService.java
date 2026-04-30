@@ -1,0 +1,157 @@
+package com.example.demo.service;
+
+import com.example.demo.dtos.posts.*;
+import com.example.demo.dtos.shared.MinimalUserDto;
+import com.example.demo.dtos.shared.PagedResponseDto;
+import com.example.demo.entity.Comment;
+import com.example.demo.entity.Like;
+import com.example.demo.entity.Post;
+import com.example.demo.entity.User;
+import com.example.demo.entity.enums.ModerationStatus;
+import com.example.demo.exceptions.NotFoundException;
+import com.example.demo.exceptions.UnauthorizedException;
+import com.example.demo.mapper.FeedMapper;
+import com.example.demo.mapper.PostMapper;
+import com.example.demo.repository.postgres.CommentRepository;
+import com.example.demo.repository.postgres.LikeRepository;
+import com.example.demo.repository.postgres.PostRepository;
+import com.example.demo.repository.postgres.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PostService {
+
+    private final PostRepository postRepo;
+    private final LikeRepository likeRepo;
+    private final CommentRepository commentRepo;
+    private final UserRepository userRepo;
+    private final FeedMapper feedMapper;
+    private final PostMapper postMapper;
+
+    // POST /posts
+    @Transactional
+    public PostDto createPost(Long userId, CreatePostDto dto) {
+        log.info("User {} creating post", userId);
+        User author = userRepo.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        Post post = postRepo.save(Post.builder()
+                .author(author)
+                .subject(dto.content())
+                .description(dto.content())
+                .moderationStatus(ModerationStatus.APPROVED)
+                .build());
+
+        return feedMapper.toPostDto(post, userId);
+    }
+
+    // GET /posts/:postId
+    public PostDto getPost(Long postId, Long currentUserId) {
+        Post post = postRepo.findById(postId)
+                .orElseThrow(() -> new NotFoundException("Post not found"));
+        return feedMapper.toPostDto(post, currentUserId);
+    }
+
+    // DELETE /posts/:postId
+    @Transactional
+    public void deletePost(Long postId, Long currentUserId) {
+        log.info("User {} deleting post {}", currentUserId, postId);
+        Post post = postRepo.findById(postId)
+                .orElseThrow(() -> new NotFoundException("Post not found"));
+
+        if (!post.getAuthor().getId().equals(currentUserId))
+            throw new UnauthorizedException("Not authorized to delete this post");
+
+        post.setActive(false);
+    }
+
+    // POST /posts/:postId/like - toggle
+    @Transactional
+    public LikeResponseDto toggleLike(Long postId, Long userId) {
+        log.info("User {} toggling like on post {}", userId, postId);
+        Post post = postRepo.findById(postId)
+                .orElseThrow(() -> new NotFoundException("Post not found"));
+
+        return likeRepo.findByUserIdAndPostId(userId, postId).map(like -> {
+            likeRepo.delete(like);
+            return new LikeResponseDto(false, (int) likeRepo.countByPostId(postId));
+        }).orElseGet(() -> {
+            User user = userRepo.findById(userId)
+                    .orElseThrow(() -> new NotFoundException("User not found"));
+            likeRepo.save(Like.builder().user(user).post(post).build());
+            return new LikeResponseDto(true, (int) likeRepo.countByPostId(postId));
+        });
+    }
+
+    // GET /posts/:postId/likes
+    public PagedResponseDto<MinimalUserDto> getLikes(Long postId, int page, int limit) {
+        // TODO: add pagination to query
+        List<MinimalUserDto> data = likeRepo.findByPostId(postId)
+                .stream()
+                .map(postMapper::toMinimalUserFromLike)
+                .toList();
+
+        return new PagedResponseDto<>(data, (int) likeRepo.countByPostId(postId), page, limit);
+    }
+
+    // GET /posts/:postId/comments
+    public PagedResponseDto<CommentDto> getComments(Long postId, int page, int limit) {
+        List<CommentDto> data = commentRepo.findByPostIdOrderByCreatedAtAsc(postId)
+                .stream()
+                .map(postMapper::toCommentDto)
+                .toList();
+
+        return new PagedResponseDto<>(data, (int) commentRepo.countByPostId(postId), page, limit);
+    }
+
+    // POST /posts/:postId/comments
+    @Transactional
+    public CommentDto addComment(Long postId, Long userId, CreateCommentDto dto) {
+        log.info("User {} commenting on post {}", userId, postId);
+        Post post = postRepo.findById(postId)
+                .orElseThrow(() -> new NotFoundException("Post not found"));
+        User author = userRepo.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        Comment comment = commentRepo.save(Comment.builder()
+                .post(post).author(author).content(dto.content()).build());
+
+        return postMapper.toCommentDto(comment);
+    }
+
+    // PUT /posts/:postId
+    @Transactional
+    public PostDto updatePost(Long postId, Long currentUserId, CreatePostDto dto) {
+        log.info("User {} updating post {}", currentUserId, postId);
+        Post post = postRepo.findById(postId)
+                .orElseThrow(() -> new NotFoundException("Post not found"));
+
+        if (!post.getAuthor().getId().equals(currentUserId))
+            throw new UnauthorizedException("Not authorized to update this post");
+
+        post.setSubject(dto.content());
+        post.setDescription(dto.content());
+        // @Transactional - nu avem nevoie de save pt JPA
+        return feedMapper.toPostDto(post, currentUserId);
+    }
+
+    // DELETE /posts/:postId/comments/:commentId
+    @Transactional
+    public void deleteComment(Long commentId, Long currentUserId) {
+        log.info("User {} deleting comment {}", currentUserId, commentId);
+        Comment comment = commentRepo.findById(commentId)
+                .orElseThrow(() -> new NotFoundException("Comment not found"));
+
+        if (!comment.getAuthor().getId().equals(currentUserId))
+            throw new UnauthorizedException("Not authorized to delete this comment");
+
+        commentRepo.delete(comment);
+    }
+}

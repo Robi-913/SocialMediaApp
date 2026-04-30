@@ -41,7 +41,6 @@ public class AuthService {
 
         User user = userRepository.save(
                 userMapper.toUser(req, passwordEncoder.encode(req.password())));
-        //TODO
         friendService.createUserNode(user.getId(), user.getEmail(), user.getUsername(),
                 user.getFirstName(), user.getLastName(), user.getProfilePicture());
 
