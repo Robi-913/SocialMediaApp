@@ -36,4 +36,10 @@ public interface UserNodeRepository extends Neo4jRepository<UserNode, Long> {
             "AND NOT (u)-[:FRIENDS_WITH]-(fof) " +
             "RETURN DISTINCT fof LIMIT 20")
     List<UserNode> findFriendRecommendations(Long userId);
+
+    @Query("MATCH (u:User {id: $userId}) SET u.avatarUrl = $avatarUrl")
+    void updateAvatarUrl(Long userId, String avatarUrl);
+
+    @Query("MATCH (u:User {id: $userId}) REMOVE u.avatarUrl")
+    void deleteAvatarUrl(Long userId);
 }
