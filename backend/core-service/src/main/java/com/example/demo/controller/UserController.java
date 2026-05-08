@@ -45,10 +45,12 @@ public class UserController {
     public ResponseEntity<Void> deleteProfilePicture(@AuthenticationPrincipal Jwt jwt) {
         userService.deleteProfilePicture(userId(jwt));
         return ResponseEntity.noContent().build();
+    }
+
     // GET /users/me
     @GetMapping("/me")
     public ResponseEntity<UserProfileDto> getMyProfile(@AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(userService.getMyProfile(userId(jwt)));
+            return ResponseEntity.ok(userService.getMyProfile(userId(jwt)));
     }
 
     // PUT /users/me

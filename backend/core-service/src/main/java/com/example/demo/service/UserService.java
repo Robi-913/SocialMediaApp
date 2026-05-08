@@ -166,7 +166,8 @@ public class UserService {
                 user.getId(),
                 user.getUsername(),
                 user.getDisplayName(),
-                user.getProfilePicture()
+                user.getProfilePicture(),
+                null // friendStatus - se seteaza in alta parte
         );
     }
 

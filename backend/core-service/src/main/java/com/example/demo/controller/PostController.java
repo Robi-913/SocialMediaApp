@@ -58,19 +58,21 @@ public class PostController {
     // GET /posts/:postId/likes
     @GetMapping("/{postId}/likes")
     public ResponseEntity<PagedResponseDto<MinimalUserDto>> getLikes(
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long postId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return ResponseEntity.ok(postService.getLikes(postId, page, limit));
+        return ResponseEntity.ok(postService.getLikes(postId, userId(jwt), page, limit));
     }
 
     // GET /posts/:postId/comments
     @GetMapping("/{postId}/comments")
     public ResponseEntity<PagedResponseDto<CommentDto>> getComments(
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long postId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return ResponseEntity.ok(postService.getComments(postId, page, limit));
+        return ResponseEntity.ok(postService.getComments(postId, userId(jwt), page, limit));
     }
 
     // POST /posts/:postId/comments

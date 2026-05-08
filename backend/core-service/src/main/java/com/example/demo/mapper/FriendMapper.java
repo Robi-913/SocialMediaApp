@@ -17,7 +17,8 @@ public class FriendMapper {
                 u.getId(),
                 u.getUsername(),
                 u.getDisplayName(),
-                u.getProfilePicture()
+                u.getProfilePicture(),
+                null // friendStatus - nu avem context aici
         );
     }
 
@@ -26,7 +27,8 @@ public class FriendMapper {
                 n.getId(),
                 n.getUsername(),
                 n.getFirstName() + " " + n.getLastName(),
-                n.getAvatarUrl()
+                n.getAvatarUrl(),
+                null // friendStatus - se seteaza in service
         );
     }
 

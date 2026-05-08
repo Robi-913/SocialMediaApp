@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import com.example.demo.dtos.feed.FeedResponseDto;
+import com.example.demo.entity.enums.FeedMode;
 import com.example.demo.service.FeedService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -24,8 +25,10 @@ public class FeedController {
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) String cursor) {
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "combined") String mode) {
         Long userId = Long.valueOf(jwt.getSubject());
-        return ResponseEntity.ok(feedService.getFeed(userId, page, limit));
+        FeedMode feedMode = FeedMode.valueOf(mode.toUpperCase());
+        return ResponseEntity.ok(feedService.getFeed(userId, page, limit, feedMode));
     }
 }

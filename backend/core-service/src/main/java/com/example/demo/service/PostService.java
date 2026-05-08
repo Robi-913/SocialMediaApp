@@ -91,21 +91,20 @@ public class PostService {
     }
 
     // GET /posts/:postId/likes
-    public PagedResponseDto<MinimalUserDto> getLikes(Long postId, int page, int limit) {
-        // TODO: add pagination to query
+    public PagedResponseDto<MinimalUserDto> getLikes(Long postId, Long currentUserId, int page, int limit) {
         List<MinimalUserDto> data = likeRepo.findByPostId(postId)
                 .stream()
-                .map(postMapper::toMinimalUserFromLike)
+                .map(l -> postMapper.toMinimalUserFromLike(l, currentUserId))
                 .toList();
 
         return new PagedResponseDto<>(data, (int) likeRepo.countByPostId(postId), page, limit);
     }
 
     // GET /posts/:postId/comments
-    public PagedResponseDto<CommentDto> getComments(Long postId, int page, int limit) {
+    public PagedResponseDto<CommentDto> getComments(Long postId, Long currentUserId, int page, int limit) {
         List<CommentDto> data = commentRepo.findByPostIdOrderByCreatedAtAsc(postId)
                 .stream()
-                .map(postMapper::toCommentDto)
+                .map(c -> postMapper.toCommentDto(c, currentUserId))
                 .toList();
 
         return new PagedResponseDto<>(data, (int) commentRepo.countByPostId(postId), page, limit);
@@ -123,7 +122,7 @@ public class PostService {
         Comment comment = commentRepo.save(Comment.builder()
                 .post(post).author(author).content(dto.content()).build());
 
-        return postMapper.toCommentDto(comment);
+        return postMapper.toCommentDto(comment, userId);
     }
 
     // PUT /posts/:postId
