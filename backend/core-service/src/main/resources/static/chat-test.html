@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chat Test</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+body { background: #f0f2f5; display: flex; gap: 16px; padding: 16px; min-height: 100vh; }
+.panel { background: white; border-radius: 12px; padding: 16px; width: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+h2 { font-size: 16px; margin-bottom: 12px; color: #333; }
+input { width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 8px; font-size: 14px; }
+button { width: 100%; padding: 8px 12px; border-radius: 8px; border: none; margin-bottom: 8px; font-size: 14px; background: #4f46e5; color: white; cursor: pointer; font-weight: 600; }
+button:hover { background: #4338ca; }
+button:disabled { background: #a5b4fc; cursor: not-allowed; }
+.messages { height: 300px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; padding: 8px; margin-bottom: 8px; background: #fafafa; }
+.msg { padding: 6px 10px; border-radius: 8px; margin-bottom: 6px; max-width: 80%; font-size: 13px; word-break: break-word; }
+.msg.sent { background: #4f46e5; color: white; margin-left: auto; text-align: right; }
+.msg.received { background: #e5e7eb; color: #333; }
+.msg.history { opacity: 0.7; }
+.status { font-size: 12px; color: #6b7280; margin-bottom: 8px; padding: 4px 8px; border-radius: 6px; background: #f3f4f6; }
+.status.connected { color: #10b981; background: #d1fae5; }
+.status.error { color: #ef4444; background: #fee2e2; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; margin-bottom: 0; }
+.row button { width: auto; white-space: nowrap; margin-bottom: 0; }
+label { font-size: 12px; color: #6b7280; display: block; margin-bottom: 4px; }
+.conv-id { font-size: 11px; color: #9ca3af; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ALICE PANEL -->
+<div class="panel">
+  <h2>🔵 Alice</h2>
+  <div class="status" id="alice-status">Not connected</div>
+  <label>Email</label>
+  <input id="alice-email" value="alice@example.com" />
+  <label>Password</label>
+  <input id="alice-pass" type="password" value="password" />
+  <button onclick="login('alice')">Login & Connect</button>
+  <div class="conv-id" id="alice-conv"></div>
+  <div class="messages" id="alice-messages"></div>
+  <div class="row">
+    <input id="alice-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMsg('alice')" />
+    <button onclick="sendMsg('alice')" id="alice-send" disabled>Send</button>
+  </div>
+</div>
+
+<!-- BOB PANEL -->
+<div class="panel">
+  <h2>🟢 Bob</h2>
+  <div class="status" id="bob-status">Not connected</div>
+  <label>Email</label>
+  <input id="bob-email" value="bob@example.com" />
+  <label>Password</label>
+  <input id="bob-pass" type="password" value="password" />
+  <button onclick="login('bob')">Login & Connect</button>
+  <div class="conv-id" id="bob-conv"></div>
+  <div class="messages" id="bob-messages"></div>
+  <div class="row">
+    <input id="bob-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMsg('bob')" />
+    <button onclick="sendMsg('bob')" id="bob-send" disabled>Send</button>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:8080';
+  const state = { alice: {}, bob: {} };
+
+async function login(user) {
+  const email = document.getElementById(`${user}-email`).value;
+  const pass = document.getElementById(`${user}-pass`).value;
+  setStatus(user, 'Logging in...', '');
+
+  try {
+    const res = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: pass })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Login failed');
+
+    state[user].token = data.accessToken;
+    state[user].userId = parseUserId(data.accessToken);
+    setStatus(user, `Logged in as ${data.user?.username || user}`, 'connected');
+
+    await createConversation(user);
+    connectWS(user);
+  } catch (e) {
+    setStatus(user, `Error: ${e.message}`, 'error');
+  }
+}
+
+async function createConversation(user) {
+  // alice=1, bob=2 din seed data
+  const participantId = user === 'alice' ? 2 : 1;
+
+  try {
+    const res = await fetch(`${API}/conversations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${state[user].token}`
+      },
+      body: JSON.stringify({ participantId })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Failed to create conversation');
+
+    state[user].convId = data.id;
+    document.getElementById(`${user}-conv`).textContent = `Conversation ID: ${data.id}`;
+    await loadHistory(user, data.id);
+  } catch (e) {
+    setStatus(user, `Conv error: ${e.message}`, 'error');
+  }
+}
+
+async function loadHistory(user, convId) {
+  try {
+    const res = await fetch(`${API}/conversations/${convId}/messages`, {
+      headers: { 'Authorization': `Bearer ${state[user].token}` }
+    });
+    const messages = await res.json();
+    const container = document.getElementById(`${user}-messages`);
+    container.innerHTML = messages.length ? '' : '<div style="color:#9ca3af;font-size:12px;text-align:center;padding:8px">No messages yet</div>';
+    messages.forEach(m => addMessage(user, m.content, m.senderId === state[user].userId ? 'sent' : 'received', true));
+  } catch (e) {
+    console.error('History error:', e);
+  }
+}
+
+function connectWS(user) {
+  setStatus(user, 'Connecting WebSocket...', '');
+  const socket = new SockJS(`${API}/ws`);
+  const client = Stomp.over(socket);
+  client.debug = null;
+
+  client.connect(
+    { Authorization: `Bearer ${state[user].token}` },
+    () => {
+      setStatus(user, '✅ Connected via WebSocket', 'connected');
+      document.getElementById(`${user}-send`).disabled = false;
+      state[user].client = client;
+
+      client.subscribe(`/user/queue/messages`, (msg) => {
+        const data = JSON.parse(msg.body);
+        const type = data.senderId === state[user].userId ? 'sent' : 'received';
+        addMessage(user, data.content, type);
+      });
+    },
+    (err) => {
+      setStatus(user, `WS Error`, 'error');
+    }
+  );
+}
+
+function sendMsg(user) {
+  const input = document.getElementById(`${user}-input`);
+  const content = input.value.trim();
+  if (!content || !state[user].client || !state[user].convId) return;
+
+  state[user].client.send(
+    `/app/chat/${state[user].convId}`,
+    {},
+    JSON.stringify({ content })
+  );
+
+  input.value = '';
+}
+
+function addMessage(user, content, type, isHistory = false) {
+  const container = document.getElementById(`${user}-messages`);
+  // sterge placeholder daca exista
+  const placeholder = container.querySelector('div[style]');
+  if (placeholder) placeholder.remove();
+
+  const div = document.createElement('div');
+  div.className = `msg ${type}${isHistory ? ' history' : ''}`;
+  div.textContent = content;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function setStatus(user, msg, cls) {
+  const el = document.getElementById(`${user}-status`);
+  el.textContent = msg;
+  el.className = `status ${cls}`;
+}
+
+function parseUserId(token) {
+  try {
+    return parseInt(JSON.parse(atob(token.split('.')[1])).sub);
+  } catch { return null; }
+}
+</script>
+</body>
+</html>

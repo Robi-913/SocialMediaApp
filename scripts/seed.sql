@@ -86,21 +86,34 @@ INSERT INTO friend (id, requester_id, receiver_id, status, last_updated_at, crea
 SELECT setval('friend_id_seq', (SELECT MAX(id) FROM friend));
 
 -- ----------------------------------------------------------------------------
+-- conversation
+-- ----------------------------------------------------------------------------
+INSERT INTO conversation (id, user1_id, user2_id, created_at) VALUES
+    (1, 1, 2,  '2026-02-13 09:00:00'),
+    (2, 1, 3,  '2026-02-20 18:00:00'),
+    (3, 1, 6,  '2026-02-22 08:00:00'),
+    (4, 1, 7,  '2026-02-25 19:00:00'),
+    (5, 1, 9,  '2026-03-01 10:00:00'),
+    (6, 1, 10, '2026-03-04 17:00:00');
+
+SELECT setval('conversation_id_seq', (SELECT MAX(id) FROM conversation));
+
+-- ----------------------------------------------------------------------------
 -- message
 -- ----------------------------------------------------------------------------
-INSERT INTO message (id, sender_id, receiver_id, content, created_at, is_read) VALUES
-    (1,  1, 2,  'Hey Bob, how are you?',                       '2026-02-13 09:00:00', TRUE),
-    (2,  2, 1,  'Doing great Alice, you?',                     '2026-02-13 09:05:00', TRUE),
-    (3,  1, 2,  'All good. Coffee tomorrow?',                  '2026-02-13 09:07:00', TRUE),
-    (4,  2, 1,  'Sure, 10am at the usual place.',              '2026-02-13 09:10:00', FALSE),
-    (5,  3, 1,  'Alice, can I borrow your camera?',            '2026-02-20 18:00:00', FALSE),
-    (6,  1, 3,  'Of course, swing by tomorrow.',               '2026-02-20 18:30:00', TRUE),
-    (7,  6, 1,  'Long run on Saturday?',                       '2026-02-22 08:00:00', TRUE),
-    (8,  1, 6,  'I am in. 7am Citadel?',                       '2026-02-22 08:10:00', TRUE),
-    (9,  7, 1,  'Sent you the new track, lmk what you think.', '2026-02-25 19:00:00', FALSE),
-    (10, 9, 1,  'Lisbon is unreal, you should visit.',         '2026-03-01 10:00:00', TRUE),
-    (11, 1, 9,  'Saving up. Keep posting pics!',               '2026-03-01 10:05:00', TRUE),
-    (12, 10, 1, 'New menu launches Friday, come by.',          '2026-03-04 17:00:00', FALSE);
+INSERT INTO message (id, sender_id, conversation_id, content, created_at, is_read) VALUES
+    (1,  1, 1, 'Hey Bob, how are you?','2026-02-13 09:00:00', TRUE),
+    (2,  2, 1, 'Doing great Alice, you?','2026-02-13 09:05:00', TRUE),
+    (3,  1, 1, 'All good. Coffee tomorrow?','2026-02-13 09:07:00', TRUE),
+    (4,  2, 1, 'Sure, 10am at the usual place.','2026-02-13 09:10:00', FALSE),
+    (5,  3, 2, 'Alice, can I borrow your camera?','2026-02-20 18:00:00', FALSE),
+    (6,  1, 2, 'Of course, swing by tomorrow.','2026-02-20 18:30:00', TRUE),
+    (7,  6, 3, 'Long run on Saturday?','2026-02-22 08:00:00', TRUE),
+    (8,  1, 3, 'I am in. 7am Citadel?','2026-02-22 08:10:00', TRUE),
+    (9,  7, 4, 'Sent you the new track, lmk what you think.','2026-02-25 19:00:00', FALSE),
+    (10, 9, 5, 'Lisbon is unreal, you should visit.','2026-03-01 10:00:00', TRUE),
+    (11, 1, 5, 'Saving up. Keep posting pics!','2026-03-01 10:05:00', TRUE),
+    (12, 10, 6, 'New menu launches Friday, come by.','2026-03-04 17:00:00', FALSE);
 
 SELECT setval('message_id_seq', (SELECT MAX(id) FROM message));
 
