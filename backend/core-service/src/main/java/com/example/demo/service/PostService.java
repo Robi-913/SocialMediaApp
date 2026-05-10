@@ -46,6 +46,7 @@ public class PostService {
                 .author(author)
                 .subject(dto.content())
                 .description(dto.content())
+                .mediaUrl(dto.mediaUrl())
                 .moderationStatus(ModerationStatus.APPROVED)
                 .build());
 

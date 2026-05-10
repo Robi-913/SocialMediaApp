@@ -42,6 +42,9 @@ public class Post {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "media_url", length = 512)
+    private String mediaUrl;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)

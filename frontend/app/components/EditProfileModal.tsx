@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import Button from "./Button";
 import type { ProfileUser } from "./ProfileHero";
+import { uploadFile } from "../lib/api";
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 // Matches PUT /users/me request body
@@ -67,7 +68,7 @@ export default function EditProfileModal({
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
     user.avatarUrl,
   );
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(user.avatarUrl);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -77,13 +78,13 @@ export default function EditProfileModal({
     setDisplayName(user.displayName);
     setBio(user.bio ?? "");
     setAvatarPreview(user.avatarUrl);
-    setAvatarUrl(user.avatarUrl);
+    setAvatarFile(null);
   }, [user, isOpen]);
 
   const hasChanges =
     displayName.trim() !== user.displayName ||
     bio.trim() !== (user.bio ?? "") ||
-    avatarUrl !== user.avatarUrl;
+    avatarFile !== null;
 
   const canSubmit =
     displayName.trim().length > 0 && hasChanges && !isSubmitting;
@@ -101,13 +102,10 @@ export default function EditProfileModal({
       setError("Imaginea trebuie să fie mai mică de 5MB.");
       return;
     }
+    setAvatarFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const result = ev.target?.result as string;
-      setAvatarPreview(result);
-      // Backend-ul nu suportă upload de fișiere încă (dacă trimitem base64 pică validarea @Size)
-      // Folosim un mock URL
-      setAvatarUrl(`https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`);
+      setAvatarPreview(ev.target?.result as string);
     };
     reader.readAsDataURL(file);
   };
@@ -131,10 +129,10 @@ export default function EditProfileModal({
       if (displayName.trim() !== user.displayName)
         payload.displayName = displayName.trim();
       if (bio.trim() !== (user.bio ?? "")) payload.bio = bio.trim();
-      if (avatarUrl !== user.avatarUrl && avatarUrl)
-        payload.avatarUrl = avatarUrl;
+      if (avatarFile) {
+        payload.avatarUrl = await uploadFile(avatarFile, "avatar");
+      }
 
-      // TODO: swap cu real → PUT /users/me
       await onSubmit?.(payload);
       handleClose();
     } catch {
@@ -265,11 +263,13 @@ export default function EditProfileModal({
                       >
                         Schimbă poza
                       </motion.button>
-                      {avatarPreview && avatarPreview !== user.avatarUrl && (
+                      {avatarFile && (
                         <motion.button
                           onClick={() => {
                             setAvatarPreview(user.avatarUrl);
-                            setAvatarUrl(user.avatarUrl);
+                            setAvatarFile(null);
+                            if (fileInputRef.current)
+                              fileInputRef.current.value = "";
                           }}
                           className="text-xs text-[var(--color-text-faint)] hover:text-[var(--color-text)] transition-colors"
                           style={{ fontFamily: "var(--font-body)" }}
