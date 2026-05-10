@@ -69,5 +69,5 @@ public class Post {
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "moderation_status", nullable = false, length = 32)
-    private ModerationStatus moderationStatus = ModerationStatus.PENDING;
+    private ModerationStatus moderationStatus = ModerationStatus.NOT_PROCESSED;
 }

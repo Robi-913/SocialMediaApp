@@ -41,7 +41,7 @@ INSERT INTO users (id, first_name, last_name, email, password, role, profile_pic
     (12, 'Leo',     'Lopez',    'leo@example.com',     '$2a$10$GRLdNijSQMUvl/au9ofL.eDwmoohzzS7.rmNSJZ.0FxO/BTk76klW', 'USER',  'https://i.pravatar.cc/150?img=12', 'Cinematographer. Coffee snob.',                     TRUE, '2026-02-25 09:00:00', 'leo'),
     (13, 'Mia',     'Martinez', 'mia@example.com',     '$2a$10$GRLdNijSQMUvl/au9ofL.eDwmoohzzS7.rmNSJZ.0FxO/BTk76klW', 'USER',  'https://i.pravatar.cc/150?img=13', 'Frontend dev. CSS wizard, allegedly.',              TRUE, '2026-02-28 14:00:00', 'mia'),
     (14, 'Nick',    'Nguyen',   'nick@example.com',    '$2a$10$GRLdNijSQMUvl/au9ofL.eDwmoohzzS7.rmNSJZ.0FxO/BTk76klW', 'USER',  'https://i.pravatar.cc/150?img=14', 'DevOps. I yell at YAML for a living.',              TRUE, '2026-03-02 11:00:00', 'nick'),
-    (15, 'Admin',   'Root',     'admin@example.com',   '$2a$10$GRLdNijSQMUvl/au9ofL.eDwmoohzzS7.rmNSJZ.0FxO/BTk76klW', 'ADMIN', NULL,                                'Platform admin.',                                   TRUE, '2026-01-01 00:00:00', 'admin');
+    (15, 'Admin',   'Root',     'admin@example.com',   '$2a$10$Aaoni26jqDr7veDMDDWiBeasMJ2FL5B0A5iqpJq2YBIzXc1EXdmRO', 'ADMIN', NULL,                                'Platform admin.',                                   TRUE, '2026-01-01 00:00:00', 'admin');
 
 SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
 
@@ -121,36 +121,36 @@ SELECT setval('message_id_seq', (SELECT MAX(id) FROM message));
 -- post (mostly approved + active, written by Alice's friends so her feed is full)
 -- ----------------------------------------------------------------------------
 INSERT INTO post (id, subject, description, privacy, author_id, created_at, updated_at, active, moderation_status) VALUES
-    (1,  'Hello world',              'My very first post on this platform!',                                   'PUBLIC',  1,  '2026-02-01 10:00:00', '2026-02-01 10:00:00', TRUE,  'APPROVED'),
-    (2,  'Weekend hike',              'Did the Piatra Craiului ridge today. Stunning views.',                   'PUBLIC',  1,  '2026-02-20 19:00:00', '2026-02-20 19:00:00', TRUE,  'APPROVED'),
-    (3,  'New side project',          'Started building a tiny URL shortener in Go.',                           'FRIENDS', 2,  '2026-02-22 12:00:00', '2026-02-22 12:00:00', TRUE,  'APPROVED'),
-    (4,  'Sunset shots',              'A few pictures from last evening downtown.',                             'PUBLIC',  3,  '2026-02-25 20:30:00', '2026-02-25 20:30:00', TRUE,  'APPROVED'),
-    (5,  'Coffee setup upgrade',      'Finally got a proper grinder. Game changer.',                            'PUBLIC',  2,  '2026-03-01 08:30:00', '2026-03-01 08:30:00', TRUE,  'APPROVED'),
-    (6,  'Studio session',            'New track is almost done, dropping next week.',                          'PUBLIC',  7,  '2026-03-02 21:00:00', '2026-03-02 21:00:00', TRUE,  'APPROVED'),
-    (7,  'Marathon prep',             'Hit 30k today without stopping. Knees say hi.',                          'FRIENDS', 6,  '2026-03-03 11:00:00', '2026-03-03 11:00:00', TRUE,  'APPROVED'),
-    (8,  'Pixel art progress',        'Tile set is done, on to enemies.',                                       'PUBLIC',  8,  '2026-03-04 15:00:00', '2026-03-04 15:00:00', TRUE,  'APPROVED'),
-    (9,  'Lisbon diaries #1',         'Cobblestones, custard tarts, and a lot of hills.',                       'PUBLIC',  9,  '2026-03-05 18:00:00', '2026-03-05 18:00:00', TRUE,  'APPROVED'),
-    (10, 'Lisbon diaries #2',         'Took the tram 28 — touristy but worth it.',                              'PUBLIC',  9,  '2026-03-07 19:00:00', '2026-03-07 19:00:00', TRUE,  'APPROVED'),
-    (11, 'Tasting menu draft',        'Trying a Korean-Italian fusion. Tasting Friday.',                        'FRIENDS', 10, '2026-03-08 10:00:00', '2026-03-08 10:00:00', TRUE,  'APPROVED'),
-    (12, 'Paper accepted!',           'My ML paper got into the workshop. Big relief.',                         'PUBLIC',  11, '2026-03-09 13:00:00', '2026-03-09 13:00:00', TRUE,  'APPROVED'),
-    (13, 'Cinema reel',               'Cut a 90-second edit from the wedding shoot.',                           'PUBLIC',  12, '2026-03-10 17:00:00', '2026-03-10 17:00:00', TRUE,  'APPROVED'),
-    (14, 'Cat tax',                   'Mochi insists on sitting on my keyboard.',                               'PUBLIC',  5,  '2026-03-11 12:00:00', '2026-03-11 12:00:00', TRUE,  'APPROVED'),
-    (15, 'Recipe: gochujang carbonara','Sounds wrong, tastes amazing. Recipe in comments.',                     'PUBLIC',  10, '2026-03-12 19:00:00', '2026-03-12 19:00:00', TRUE,  'APPROVED'),
-    (16, 'Roguelike alpha',           'Sent the first build to a few friends — feedback welcome.',              'FRIENDS', 8,  '2026-03-13 22:00:00', '2026-03-13 22:00:00', TRUE,  'APPROVED'),
-    (17, 'Climbing trip',             'Cheile Turzii this Saturday, anyone in?',                                'PUBLIC',  7,  '2026-03-14 09:00:00', '2026-03-14 09:00:00', TRUE,  'APPROVED'),
-    (18, 'Reading list April',        '5 books I want to finish this month. Recs welcome.',                     'PUBLIC',  1,  '2026-03-15 20:00:00', '2026-03-15 20:00:00', TRUE,  'APPROVED'),
-    (19, 'Black-and-white series',    'Old town, early morning, no people. Perfect.',                           'PUBLIC',  3,  '2026-04-01 07:30:00', '2026-04-01 07:30:00', TRUE,  'APPROVED'),
-    (20, 'Frontend rant',             'CSS subgrid is great. Why did we wait this long?',                       'PUBLIC',  13, '2026-04-05 11:00:00', '2026-04-05 11:00:00', TRUE,  'APPROVED'),
-    (21, 'Pending review post',       'This one is awaiting moderation.',                                       'PUBLIC',  4,  '2026-04-10 11:00:00', '2026-04-10 11:00:00', TRUE,  'PENDING'),
-    (22, 'Rejected spam',             'Buy followers cheap!!!',                                                 'PUBLIC',  4,  '2026-04-11 08:00:00', '2026-04-11 08:00:00', FALSE, 'REJECTED'),
-    (23, 'Soft-deleted draft',        'Old draft I no longer want shown.',                                      'PUBLIC',  1,  '2026-04-12 10:00:00', '2026-04-12 10:00:00', FALSE, 'APPROVED'),
-    (24, 'YAML pain',                 'Indentation took down prod again. Send help.',                           'PUBLIC',  14, '2026-04-15 14:00:00', '2026-04-15 14:00:00', TRUE,  'APPROVED'),
-    (25, 'Late-night thoughts',       'Why does every framework reinvent routing?',                             'PUBLIC',  13, '2026-04-20 23:00:00', '2026-04-20 23:00:00', TRUE,  'APPROVED'),
-    (26, 'Final marathon recap',      '03:42:11. Crying happy tears.',                                          'PUBLIC',  6,  '2026-04-22 18:00:00', '2026-04-22 18:00:00', TRUE,  'APPROVED'),
-    (27, 'New gear day',              'Got a 35mm prime. First impressions tomorrow.',                          'PUBLIC',  3,  '2026-04-25 16:00:00', '2026-04-25 16:00:00', TRUE,  'APPROVED'),
-    (28, 'Demo day',                  'Shipped the URL shortener. Open to suggestions.',                        'PUBLIC',  2,  '2026-04-27 10:00:00', '2026-04-27 10:00:00', TRUE,  'APPROVED'),
-    (29, 'New album dropped',         'Finally out. Link in bio.',                                              'PUBLIC',  7,  '2026-04-28 19:00:00', '2026-04-28 19:00:00', TRUE,  'APPROVED'),
-    (30, 'Studio behind the scenes',  'A few snaps from the recording sessions.',                               'FRIENDS', 7,  '2026-04-28 20:00:00', '2026-04-28 20:00:00', TRUE,  'APPROVED');
+    (1,  'Hello world',              'My very first post on this platform!',                                   'PUBLIC',  1,  '2026-02-01 10:00:00', '2026-02-01 10:00:00', TRUE,  'VALIDATED'),
+    (2,  'Weekend hike',              'Did the Piatra Craiului ridge today. Stunning views.',                   'PUBLIC',  1,  '2026-02-20 19:00:00', '2026-02-20 19:00:00', TRUE,  'VALIDATED'),
+    (3,  'New side project',          'Started building a tiny URL shortener in Go.',                           'FRIENDS', 2,  '2026-02-22 12:00:00', '2026-02-22 12:00:00', TRUE,  'VALIDATED'),
+    (4,  'Sunset shots',              'A few pictures from last evening downtown.',                             'PUBLIC',  3,  '2026-02-25 20:30:00', '2026-02-25 20:30:00', TRUE,  'VALIDATED'),
+    (5,  'Coffee setup upgrade',      'Finally got a proper grinder. Game changer.',                            'PUBLIC',  2,  '2026-03-01 08:30:00', '2026-03-01 08:30:00', TRUE,  'VALIDATED'),
+    (6,  'Studio session',            'New track is almost done, dropping next week.',                          'PUBLIC',  7,  '2026-03-02 21:00:00', '2026-03-02 21:00:00', TRUE,  'VALIDATED'),
+    (7,  'Marathon prep',             'Hit 30k today without stopping. Knees say hi.',                          'FRIENDS', 6,  '2026-03-03 11:00:00', '2026-03-03 11:00:00', TRUE,  'VALIDATED'),
+    (8,  'Pixel art progress',        'Tile set is done, on to enemies.',                                       'PUBLIC',  8,  '2026-03-04 15:00:00', '2026-03-04 15:00:00', TRUE,  'VALIDATED'),
+    (9,  'Lisbon diaries #1',         'Cobblestones, custard tarts, and a lot of hills.',                       'PUBLIC',  9,  '2026-03-05 18:00:00', '2026-03-05 18:00:00', TRUE,  'VALIDATED'),
+    (10, 'Lisbon diaries #2',         'Took the tram 28 — touristy but worth it.',                              'PUBLIC',  9,  '2026-03-07 19:00:00', '2026-03-07 19:00:00', TRUE,  'VALIDATED'),
+    (11, 'Tasting menu draft',        'Trying a Korean-Italian fusion. Tasting Friday.',                        'FRIENDS', 10, '2026-03-08 10:00:00', '2026-03-08 10:00:00', TRUE,  'VALIDATED'),
+    (12, 'Paper accepted!',           'My ML paper got into the workshop. Big relief.',                         'PUBLIC',  11, '2026-03-09 13:00:00', '2026-03-09 13:00:00', TRUE,  'VALIDATED'),
+    (13, 'Cinema reel',               'Cut a 90-second edit from the wedding shoot.',                           'PUBLIC',  12, '2026-03-10 17:00:00', '2026-03-10 17:00:00', TRUE,  'VALIDATED'),
+    (14, 'Cat tax',                   'Mochi insists on sitting on my keyboard.',                               'PUBLIC',  5,  '2026-03-11 12:00:00', '2026-03-11 12:00:00', TRUE,  'VALIDATED'),
+    (15, 'Recipe: gochujang carbonara','Sounds wrong, tastes amazing. Recipe in comments.',                     'PUBLIC',  10, '2026-03-12 19:00:00', '2026-03-12 19:00:00', TRUE,  'VALIDATED'),
+    (16, 'Roguelike alpha',           'Sent the first build to a few friends — feedback welcome.',              'FRIENDS', 8,  '2026-03-13 22:00:00', '2026-03-13 22:00:00', TRUE,  'VALIDATED'),
+    (17, 'Climbing trip',             'Cheile Turzii this Saturday, anyone in?',                                'PUBLIC',  7,  '2026-03-14 09:00:00', '2026-03-14 09:00:00', TRUE,  'VALIDATED'),
+    (18, 'Reading list April',        '5 books I want to finish this month. Recs welcome.',                     'PUBLIC',  1,  '2026-03-15 20:00:00', '2026-03-15 20:00:00', TRUE,  'VALIDATED'),
+    (19, 'Black-and-white series',    'Old town, early morning, no people. Perfect.',                           'PUBLIC',  3,  '2026-04-01 07:30:00', '2026-04-01 07:30:00', TRUE,  'VALIDATED'),
+    (20, 'Frontend rant',             'CSS subgrid is great. Why did we wait this long?',                       'PUBLIC',  13, '2026-04-05 11:00:00', '2026-04-05 11:00:00', TRUE,  'VALIDATED'),
+    (21, 'Pending review post',       'This one is awaiting moderation.',                                       'PUBLIC',  4,  '2026-04-10 11:00:00', '2026-04-10 11:00:00', TRUE,  'FLAGGED'),
+    (22, 'Rejected spam',             'Buy followers cheap!!!',                                                 'PUBLIC',  4,  '2026-04-11 08:00:00', '2026-04-11 08:00:00', FALSE, 'BAD_CONTENT'),
+    (23, 'Soft-deleted draft',        'Old draft I no longer want shown.',                                      'PUBLIC',  1,  '2026-04-12 10:00:00', '2026-04-12 10:00:00', FALSE, 'VALIDATED'),
+    (24, 'YAML pain',                 'Indentation took down prod again. Send help.',                           'PUBLIC',  14, '2026-04-15 14:00:00', '2026-04-15 14:00:00', TRUE,  'VALIDATED'),
+    (25, 'Late-night thoughts',       'Why does every framework reinvent routing?',                             'PUBLIC',  13, '2026-04-20 23:00:00', '2026-04-20 23:00:00', TRUE,  'VALIDATED'),
+    (26, 'Final marathon recap',      '03:42:11. Crying happy tears.',                                          'PUBLIC',  6,  '2026-04-22 18:00:00', '2026-04-22 18:00:00', TRUE,  'VALIDATED'),
+    (27, 'New gear day',              'Got a 35mm prime. First impressions tomorrow.',                          'PUBLIC',  3,  '2026-04-25 16:00:00', '2026-04-25 16:00:00', TRUE,  'VALIDATED'),
+    (28, 'Demo day',                  'Shipped the URL shortener. Open to suggestions.',                        'PUBLIC',  2,  '2026-04-27 10:00:00', '2026-04-27 10:00:00', TRUE,  'VALIDATED'),
+    (29, 'New album dropped',         'Finally out. Link in bio.',                                              'PUBLIC',  7,  '2026-04-28 19:00:00', '2026-04-28 19:00:00', TRUE,  'VALIDATED'),
+    (30, 'Studio behind the scenes',  'A few snaps from the recording sessions.',                               'FRIENDS', 7,  '2026-04-28 20:00:00', '2026-04-28 20:00:00', TRUE,  'VALIDATED');
 
 SELECT setval('post_id_seq', (SELECT MAX(id) FROM post));
 

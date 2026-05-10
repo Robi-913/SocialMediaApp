@@ -34,6 +34,12 @@ export interface MinimalUserDto {
 
 }
 
+export type ModerationStatus =
+  | "NOT_PROCESSED"
+  | "VALIDATED"
+  | "FLAGGED"
+  | "BAD_CONTENT";
+
 export interface Post {
   id: number;
   content: string;
@@ -42,6 +48,7 @@ export interface Post {
   likeCount: number;
   commentCount: number;
   isLiked: boolean;
+  moderationStatus: ModerationStatus;
   createdAt: string;
 }
 

@@ -8,10 +8,12 @@ import com.example.demo.entity.Like;
 import com.example.demo.entity.Post;
 import com.example.demo.entity.User;
 import com.example.demo.entity.enums.ModerationStatus;
+import com.example.demo.entity.enums.Role;
 import com.example.demo.exceptions.NotFoundException;
 import com.example.demo.exceptions.UnauthorizedException;
 import com.example.demo.mapper.FeedMapper;
 import com.example.demo.mapper.PostMapper;
+import com.example.demo.moderation.ModerationProducer;
 import com.example.demo.repository.postgres.CommentRepository;
 import com.example.demo.repository.postgres.LikeRepository;
 import com.example.demo.repository.postgres.PostRepository;
@@ -34,6 +36,7 @@ public class PostService {
     private final UserRepository userRepo;
     private final FeedMapper feedMapper;
     private final PostMapper postMapper;
+    private final ModerationProducer moderationProducer;
 
     // POST /posts
     @Transactional
@@ -47,8 +50,9 @@ public class PostService {
                 .subject(dto.content())
                 .description(dto.content())
                 .mediaUrl(dto.mediaUrl())
-                .moderationStatus(ModerationStatus.APPROVED)
                 .build());
+
+        moderationProducer.send(post);
 
         return feedMapper.toPostDto(post, userId);
     }
@@ -57,7 +61,18 @@ public class PostService {
     public PostDto getPost(Long postId, Long currentUserId) {
         Post post = postRepo.findById(postId)
                 .orElseThrow(() -> new NotFoundException("Post not found"));
+        if (!ModerationStatus.PUBLICLY_VISIBLE.contains(post.getModerationStatus())
+                && !isAdmin(currentUserId)
+                && !post.getAuthor().getId().equals(currentUserId)) {
+            throw new NotFoundException("Post not found");
+        }
         return feedMapper.toPostDto(post, currentUserId);
+    }
+
+    private boolean isAdmin(Long userId) {
+        return userRepo.findById(userId)
+                .map(u -> u.getRole() == Role.ADMIN)
+                .orElse(false);
     }
 
     // DELETE /posts/:postId
