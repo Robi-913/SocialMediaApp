@@ -6,6 +6,7 @@ import com.example.demo.dtos.shared.PagedResponseDto;
 import com.example.demo.entity.Friend;
 import com.example.demo.entity.User;
 import com.example.demo.entity.enums.FriendStatus;
+import com.example.demo.entity.enums.RelationshipStatus;
 import com.example.demo.entity.neo4j.UserNode;
 import com.example.demo.exceptions.ConflictException;
 import com.example.demo.exceptions.NotFoundException;
@@ -18,7 +19,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -141,8 +145,15 @@ public class FriendService {
         }
 
         List<FriendSuggestionDto> data = recommendations.stream()
-                .limit(limit)
-                .map(n -> new FriendSuggestionDto(friendMapper.toMinimalUserFromNode(n), 0))
+                .limit(10)
+                .map(n -> new FriendSuggestionDto(
+                        new MinimalUserDto(
+                                n.getId(),
+                                n.getUsername(),
+                                n.getFirstName() + " " + n.getLastName(),
+                                n.getAvatarUrl(),
+                                getRelationshipStatus(userId, n.getId())
+                        ), 0))
                 .toList();
 
         return new PagedResponseDto<>(data, data.size(), 1, limit);
@@ -174,5 +185,19 @@ public class FriendService {
         userNodeRepo.save(node);
 
         log.info("Neo4j node created for user {}", id);
+    }
+
+    // helper - returneaza statusul relatiei dintre 2 useri
+    public RelationshipStatus getRelationshipStatus(Long currentUserId, Long targetUserId) {
+        if (currentUserId.equals(targetUserId)) return RelationshipStatus.NOT_FRIEND;
+
+        return friendRepo.findByRequesterIdAndReceiverId(currentUserId, targetUserId)
+                .or(() -> friendRepo.findByRequesterIdAndReceiverId(targetUserId, currentUserId))
+                .map(f -> switch (f.getStatus()) {
+                    case ACCEPTED -> RelationshipStatus.FRIEND;
+                    case PENDING -> RelationshipStatus.PENDING;
+                    default -> RelationshipStatus.NOT_FRIEND;
+                })
+                .orElse(RelationshipStatus.NOT_FRIEND);
     }
 }
