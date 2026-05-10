@@ -107,14 +107,13 @@ function FollowButton({
       type="button"
       onClick={onClick}
       whileTap={{ scale: 0.95 }}
-      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-        isFriend
-          ? "border border-[rgba(35,35,35,0.12)] bg-white/50 text-[var(--color-text)]"
-          : "bg-[var(--color-black)] text-white"
-      }`}
+      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${isFriend
+        ? "border border-[rgba(35,35,35,0.12)] bg-white/50 text-[var(--color-text)]"
+        : "bg-[var(--color-black)] text-white"
+        }`}
       style={{ fontFamily: "var(--font-body)" }}
     >
-      {isFriend ? "Friend" : "+ Friend"}
+      {isFriend ? "Sent" : "+ Friend"}
     </motion.button>
   );
 }
@@ -359,9 +358,9 @@ function PostCard({
         style={{ aspectRatio: "4 / 3" }}
       >
         {post.mediaUrl ? (
-           <Image src={post.mediaUrl} alt="Post media" width={400} height={300} className="w-full h-full object-cover" unoptimized />
+          <Image src={post.mediaUrl} alt="Post media" width={400} height={300} className="w-full h-full object-cover" unoptimized />
         ) : (
-           <span className="text-[var(--color-text-faint)] text-xs">No media</span>
+          <span className="text-[var(--color-text-faint)] text-xs">No media</span>
         )}
       </div>
 
@@ -390,7 +389,7 @@ export default function SearchPage() {
   const [query, setQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [followed, setFollowed] = useState<Set<number>>(new Set());
-  
+
   const [people, setPeople] = useState<MinimalUserDto[]>([]);
   const [allPosts, setAllPosts] = useState<Post[]>([]);
   const [navUser, setNavUser] = useState({
@@ -409,13 +408,13 @@ export default function SearchPage() {
             u.avatarUrl ||
             `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.username ?? "user"}`,
         });
-      } catch {}
+      } catch { }
     }
 
     const token = localStorage.getItem("token");
     if (token) {
       // Fetch explore posts (folosim feed-ul ca substitute pt explore posts)
-      fetch("/api/feed?limit=50", { headers: { Authorization: `Bearer ${token}` } })
+      fetch("/api/feed?limit=50&mode=explore", { headers: { Authorization: `Bearer ${token}` } })
         .then(res => res.json())
         .then(data => setAllPosts(data.data ?? []))
         .catch(console.error);
@@ -463,17 +462,53 @@ export default function SearchPage() {
     setIsSearching(false);
   };
 
-  const toggleFriend = (id: number) => {
+  const toggleFriend = async (id: number) => {
+    const isAdding = !followed.has(id);
+
+    // 1. Actualizare Instantanee UI (Optimistic UI)
     setFollowed((current) => {
       const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (isAdding) next.add(id);
+      else next.delete(id);
       return next;
     });
+
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      if (isAdding) {
+        // Dacă adăugăm, trimitem cerere
+        const res = await fetch(`/api/friends/request/${id}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          // Revert dacă e eroare
+          setFollowed(prev => { const n = new Set(prev); n.delete(id); return n; });
+        }
+      } else {
+        // Dacă scoatem cererea
+        const res = await fetch(`/api/friends/${id}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          setFollowed(prev => { const n = new Set(prev); n.add(id); return n; });
+        }
+      }
+    } catch (err) {
+      console.error("Error toggling friend request:", err);
+      // Revert dacă moare netul
+      setFollowed((current) => {
+        const next = new Set(current);
+        if (isAdding) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    }
   };
+
 
   return (
     <div>

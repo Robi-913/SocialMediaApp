@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import type { FriendSuggestion, Notification } from "../mock/feeddata";
+import type { FriendSuggestion, Notification } from "../types";
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -114,6 +114,7 @@ function SidebarCard({
 
 
 
+
 function FriendSuggestions({
   suggestions,
 }: {
@@ -121,28 +122,12 @@ function FriendSuggestions({
 }) {
   const [added, setAdded] = useState<Set<number>>(new Set());
 
-  // Load persisted added friends from local storage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("pendingRequests");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setAdded(new Set(parsed));
-        }
-      }
-    } catch (e) { }
-  }, []);
+
 
   const handleAdd = async (id: number) => {
-    setAdded((prev) => {
-      const next = new Set([...prev, id]);
-      localStorage.setItem("pendingRequests", JSON.stringify(Array.from(next)));
-      return next;
-    });
+    setAdded((prev) => new Set([...prev, id]));
 
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    const token = localStorage.getItem("token");
     if (!token) return;
 
     try {
@@ -154,7 +139,6 @@ function FriendSuggestions({
         setAdded((prev) => {
           const next = new Set(prev);
           next.delete(id);
-          localStorage.setItem("pendingRequests", JSON.stringify(Array.from(next)));
           return next;
         });
       }
@@ -163,11 +147,37 @@ function FriendSuggestions({
       setAdded((prev) => {
         const next = new Set(prev);
         next.delete(id);
-        localStorage.setItem("pendingRequests", JSON.stringify(Array.from(next)));
         return next;
       });
     }
   };
+
+
+  const handleRemove = async (id: number) => {
+    setAdded((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch(`/api/friends/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setAdded((prev) => new Set([...prev, id]));
+      }
+    } catch (err) {
+      console.error("Remove request error: ", err);
+      setAdded((prev) => new Set([...prev, id]));
+    }
+  }
+
+
 
   return (
     <SidebarCard>
@@ -202,9 +212,10 @@ function FriendSuggestions({
               </div>
             </Link>
             <AnimatePresence mode="wait">
-              {added.has(s.user.id) ? (
-                <motion.div
+              {added.has(s.user.id) || s.user.friendStatus === "PENDING" ? (
+                <motion.button
                   key="added"
+                  onClick={() => { handleRemove(s.user.id) }}
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium text-[#232323]/50"
@@ -223,8 +234,8 @@ function FriendSuggestions({
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  Trimis
-                </motion.div>
+                  Sent
+                </motion.button>
               ) : (
                 <motion.button
                   key="add"
@@ -256,7 +267,7 @@ function FriendSuggestions({
           </motion.div>
         ))}
       </div>
-    </SidebarCard>
+    </SidebarCard >
   );
 }
 
