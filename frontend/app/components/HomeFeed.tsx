@@ -84,6 +84,13 @@ export default function HomeFeed() {
   const [useMock, setUseMock] = useState(false);
   const loaderRef = useRef<HTMLDivElement>(null);
 
+  const handleCommentAdded = (postId: number) => {
+    setPosts((prev) =>
+      prev.map((p) => p.id === postId ? { ...p, commentCount: p.commentCount + 1 } : p
+      )
+    )
+  }
+
   const fetchFeed = useCallback(
     async (pageNum: number, append = false) => {
       const token =
@@ -259,7 +266,7 @@ export default function HomeFeed() {
         {!hasMore && <EndOfFeed />}
       </div>
 
-      <PostModal post={selectedPost} onClose={() => setSelectedPost(null)} />
+      <PostModal post={selectedPost} onClose={() => setSelectedPost(null)} onCommentAdded={handleCommentAdded} />
     </>
   );
 }

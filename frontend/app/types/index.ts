@@ -23,11 +23,15 @@ export interface UserProfileDto {
 
 // ─── POSTS / FEED ─────────────────────────────────────────────────────────────
 
+export type RelationshipStatus = "FRIEND" | "PENDING" | "NOT_FRIEND";
+
 export interface MinimalUserDto {
   id: number;
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  friendStatus: RelationshipStatus;
+
 }
 
 export interface Post {
@@ -88,23 +92,11 @@ export interface Notification {
 }
 
 // CHAT --------------
-export interface ChatParticipant {
-  id: number;
-  username: string;
-  displayName: string;
-  avatarUrl: string | null;
-}
-
-export interface LastMessage {
-  content: string;
-  senderId: number;
-  createdAt: string;
-}
 
 export interface Conversation {
   id: number;
-  participant: ChatParticipant;
-  lastMessage: LastMessage | null;
+  participant: MinimalUserDto;
+  lastMessage: ChatMessage | null;
   unreadCount: number;
 }
 
@@ -112,5 +104,6 @@ export interface ChatMessage {
   id: number;
   content: string;
   senderId: number;
+  readAt: string | null;
   createdAt: string;
 }

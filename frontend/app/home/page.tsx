@@ -18,6 +18,8 @@ const Page = () => {
   const [suggestions, setSuggestions] = useState<FriendSuggestion[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
+
+
   useEffect(() => {
     const stored = localStorage.getItem("user");
     if (stored) {

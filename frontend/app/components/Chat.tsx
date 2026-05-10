@@ -4,16 +4,18 @@ import { TbSend2 } from "react-icons/tb";
 import { useRef } from "react";
 import { motion } from "framer-motion"
 import Link from "next/link";
+import { Client } from '@stomp/stompjs';
 
 
 interface ChatProps {
     activeConversation: Conversation
     messages: ChatMessage[]
     currentUserId: number;
+    stompClient: Client;
 
 }
 
-const Chat = ({ activeConversation, messages, currentUserId }: ChatProps) => {
+const Chat = ({ activeConversation, messages, currentUserId, stompClient }: ChatProps) => {
     const { participant, lastMessage, unreadCount } = activeConversation
     const ref = useRef<HTMLTextAreaElement>(null)
     const [newMessage, setNewMessage] = useState("");
@@ -26,10 +28,15 @@ const Chat = ({ activeConversation, messages, currentUserId }: ChatProps) => {
         }
     };
     const handleSubmit = () => {
-        if (!newMessage.trim()) return;
-        // TODO API SEND MESSAGE
+        if (!newMessage.trim() || !stompClient) return;
+        const content = newMessage;
         setNewMessage("")
         if (ref.current) ref.current.style.height = "auto";
+
+        stompClient.publish({
+            destination: `/app/chat/${activeConversation.id}`,
+            body: JSON.stringify({ content: content })
+        })
     }
     useEffect(() => {
         messageEndRef.current?.scrollIntoView({ behavior: "auto" })

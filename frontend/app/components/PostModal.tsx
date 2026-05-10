@@ -114,9 +114,10 @@ function CommentItem({ comment, index }: { comment: Comment; index: number }) {
 interface PostModalProps {
   post: Post | null;
   onClose: () => void;
+  onCommentAdded?: (postId: number) => void;
 }
 
-export default function PostModal({ post, onClose }: PostModalProps) {
+export default function PostModal({ post, onClose, onCommentAdded }: PostModalProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [liked, setLiked] = useState(false);
@@ -186,10 +187,10 @@ export default function PostModal({ post, onClose }: PostModalProps) {
       : null;
 
     const optimisticComment: Comment = {
-      id: Date.now(), // ID temporar numeric
+      id: Date.now(),
       content: newComment.trim(),
       author: {
-        displayName: storedUser?.displayName ?? "Tu",
+        displayName: storedUser?.displayName ?? "You",
         username: storedUser?.username ?? "me",
         avatarUrl: storedUser?.avatarUrl ?? null,
       },
@@ -197,6 +198,9 @@ export default function PostModal({ post, onClose }: PostModalProps) {
     };
 
     setComments((prev) => [...prev, optimisticComment]);
+    if (onCommentAdded && post) {
+      onCommentAdded(post.id)
+    }
     setNewComment("");
     setTimeout(
       () => commentsEndRef.current?.scrollIntoView({ behavior: "smooth" }),
