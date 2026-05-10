@@ -46,10 +46,6 @@ public class ConversationService {
     public ConversationDto createOrGet(Long userId, Long participantId) {
         log.info("User {} creating/getting conversation with {}", userId, participantId);
 
-        // participant trebuie sa fie prieten
-        if (friendService.getRelationshipStatus(userId, participantId) != RelationshipStatus.FRIEND)
-            throw new UnauthorizedException("You can only chat with friends");
-
         // returnam conversatia existenta daca exista
         return conversationRepo.findByUsers(userId, participantId)
                 .map(c -> conversationMapper.toConversationDto(c, userId))

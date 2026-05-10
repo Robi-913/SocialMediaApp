@@ -159,6 +159,16 @@ public class FriendService {
         return new PagedResponseDto<>(data, data.size(), 1, limit);
     }
 
+    @Transactional
+    public void cancelRequest(Long requestId, Long currentUserId) {
+        log.info("User {} canceling friend request {}", currentUserId, requestId);
+        Friend f = friendRepo.findById(requestId)
+                .orElseThrow(() -> new NotFoundException("Friend request not found"));
+        if (!f.getRequester().getId().equals(currentUserId))
+            throw new UnauthorizedException("Not authorized");
+        friendRepo.delete(f);
+    }
+
     // called from auth service on register
     @Transactional
     public void createUserNode(Long id, String email, String username, String firstName, String lastName,

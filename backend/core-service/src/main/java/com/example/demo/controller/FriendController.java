@@ -81,4 +81,13 @@ public class FriendController {
         friendService.createUserNode(2L, "test@test.com", "testuser", "John", "Doe", "avatar.png");
         return ResponseEntity.ok().build();
     }
+
+    // DELETE /friends/request/:requestId
+    @DeleteMapping("/request/{requestId}")
+    public ResponseEntity<Void> cancelRequest(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long requestId) {
+        friendService.cancelRequest(requestId, userId(jwt));
+        return ResponseEntity.noContent().build();
+    }
 }
