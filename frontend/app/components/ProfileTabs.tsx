@@ -7,7 +7,6 @@ import PostModal from "./PostModal";
 import Link from "next/link";
 import type { Post, MinimalUserDto } from "../types";
 
-// ─── TAB BAR ─────────────────────────────────────────────────────────────────
 
 type Tab = "posts" | "friends";
 

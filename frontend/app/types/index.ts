@@ -86,3 +86,31 @@ export interface Notification {
   createdAt: string;
   actor: NotificationActor;
 }
+
+// CHAT --------------
+export interface ChatParticipant {
+  id: number;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface LastMessage {
+  content: string;
+  senderId: number;
+  createdAt: string;
+}
+
+export interface Conversation {
+  id: number;
+  participant: ChatParticipant;
+  lastMessage: LastMessage | null;
+  unreadCount: number;
+}
+
+export interface ChatMessage {
+  id: number;
+  content: string;
+  senderId: number;
+  createdAt: string;
+}

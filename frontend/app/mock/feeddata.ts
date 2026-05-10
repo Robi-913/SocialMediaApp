@@ -1,6 +1,7 @@
 // ─── TYPES (match your API schema) ──────────────────────────────────────────
 
-import type { Post } from "../types";
+import type { Post, UserDto } from "../types";
+import { Conversation, ChatMessage } from "../types";
 
 export interface FriendSuggestion {
   user: {
@@ -19,7 +20,7 @@ export interface Notification {
   referenceId: string;
   isRead: boolean;
   createdAt: string;
-  actor: User;
+  actor: UserDto;
 }
 
 // ─── MOCK DATA ────────────────────────────────────────────────────────────────
@@ -251,3 +252,238 @@ export async function getNotificationsMock() {
     unreadCount: mockNotifications.filter((n) => !n.isRead).length,
   };
 }
+
+
+const CURRENT_USER_ID = 999;
+
+// Participanți
+const participants = [
+  {
+    id: 1,
+    username: "john_doe",
+    displayName: "John Doe",
+    avatarUrl: "https://i.pravatar.cc/150?img=1",
+  },
+  {
+    id: 2,
+    username: "jane_smith",
+    displayName: "Jane Smith",
+    avatarUrl: "https://i.pravatar.cc/150?img=2",
+  },
+  {
+    id: 3,
+    username: "alex99",
+    displayName: "Alex Popescu",
+    avatarUrl: null,
+  },
+  {
+    id: 4,
+    username: "maria.dev",
+    displayName: "Maria Ionescu",
+    avatarUrl: "https://i.pravatar.cc/150?img=4",
+  },
+  {
+    id: 5,
+    username: "tech_guy",
+    displayName: "Andrei Tech",
+    avatarUrl: "https://i.pravatar.cc/150?img=5",
+  },
+];
+
+// Helper pt timp
+const minutesAgo = (min: number) =>
+  new Date(Date.now() - min * 60 * 1000).toISOString();
+
+// Conversații
+export const mockConversations: Conversation[] = [
+  {
+    id: 201,
+    participant: participants[0],
+    lastMessage: {
+      content: "Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍",
+      senderId: CURRENT_USER_ID,
+      createdAt: minutesAgo(2),
+    },
+    unreadCount: 0,
+  },
+  {
+    id: 202,
+    participant: participants[1],
+    lastMessage: {
+      content: "Ți-am trimis design-ul pe Figma",
+      senderId: 2,
+      createdAt: minutesAgo(15),
+    },
+    unreadCount: 3,
+  },
+  {
+    id: 203,
+    participant: participants[2],
+    lastMessage: {
+      content: "😂😂😂",
+      senderId: 3,
+      createdAt: minutesAgo(60),
+    },
+    unreadCount: 1,
+  },
+  {
+    id: 204,
+    participant: participants[3],
+    lastMessage: {
+      content: "Deadline-ul e mâine dimineață",
+      senderId: 4,
+      createdAt: minutesAgo(180),
+    },
+    unreadCount: 0,
+  },
+  {
+    id: 205,
+    participant: participants[4],
+    lastMessage: null,
+    unreadCount: 0,
+  },
+  {
+    id: 206,
+    participant: participants[0],
+    lastMessage: {
+      content: "Ok, hai că vorbim mai târziu 👍 Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍",
+      senderId: CURRENT_USER_ID,
+      createdAt: minutesAgo(2),
+    },
+    unreadCount: 0,
+  },
+  {
+    id: 207,
+    participant: participants[1],
+    lastMessage: {
+      content: "Ți-am trimis design-ul pe Figma",
+      senderId: 2,
+      createdAt: minutesAgo(15),
+    },
+    unreadCount: 3,
+  },
+  {
+    id: 208,
+    participant: participants[2],
+    lastMessage: {
+      content: "😂😂😂",
+      senderId: 3,
+      createdAt: minutesAgo(60),
+    },
+    unreadCount: 1,
+  },
+  {
+    id: 209,
+    participant: participants[3],
+    lastMessage: {
+      content: "Deadline-ul e mâine dimineață",
+      senderId: 4,
+      createdAt: minutesAgo(180),
+    },
+    unreadCount: 0,
+  },
+  {
+    id: 210,
+    participant: participants[4],
+    lastMessage: null,
+    unreadCount: 0,
+  },
+  {
+    id: 211,
+    participant: participants[0],
+    lastMessage: {
+      content: "Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍",
+      senderId: CURRENT_USER_ID,
+      createdAt: minutesAgo(2),
+    },
+    unreadCount: 0,
+  },
+  {
+    id: 212,
+    participant: participants[1],
+    lastMessage: {
+      content: "Ți-am trimis design-ul pe Figma",
+      senderId: 2,
+      createdAt: minutesAgo(15),
+    },
+    unreadCount: 3,
+  },
+  {
+    id: 213,
+    participant: participants[2],
+    lastMessage: {
+      content: "😂😂😂",
+      senderId: 3,
+      createdAt: minutesAgo(60),
+    },
+    unreadCount: 1,
+  },
+  {
+    id: 214,
+    participant: participants[3],
+    lastMessage: {
+      content: "Deadline-ul e mâine dimineață",
+      senderId: 4,
+      createdAt: minutesAgo(180),
+    },
+    unreadCount: 0,
+  },
+  {
+    id: 215,
+    participant: participants[4],
+    lastMessage: null,
+    unreadCount: 0,
+  },
+];
+
+// Mesaje (lungi și realiste)
+export const mockMessages: Record<number, ChatMessage[]> = {
+  201: [
+    { id: 1, content: "Salut!", senderId: 1, createdAt: minutesAgo(120) },
+    { id: 2, content: "Hei 👋", senderId: CURRENT_USER_ID, createdAt: minutesAgo(119) },
+    { id: 3, content: "Ce faci?", senderId: 1, createdAt: minutesAgo(118) },
+    { id: 4, content: "Lucrez la un proiect nou", senderId: CURRENT_USER_ID, createdAt: minutesAgo(115) },
+    { id: 5, content: "Nice, despre ce e?", senderId: 1, createdAt: minutesAgo(112) },
+    { id: 6, content: "Un chat app (surprinzător 😄)", senderId: CURRENT_USER_ID, createdAt: minutesAgo(110) },
+    { id: 7, content: "Classic 😂", senderId: 1, createdAt: minutesAgo(108) },
+    { id: 8, content: "Dar vreau să-l fac mai polished", senderId: CURRENT_USER_ID, createdAt: minutesAgo(105) },
+    { id: 9, content: "UI sau backend?", senderId: 1, createdAt: minutesAgo(100) },
+    { id: 10, content: "În principal UI", senderId: CURRENT_USER_ID, createdAt: minutesAgo(95) },
+    { id: 11, content: "Atunci spor 💪", senderId: 1, createdAt: minutesAgo(90) },
+    { id: 12, content: "Mersi!", senderId: CURRENT_USER_ID, createdAt: minutesAgo(80) },
+    { id: 13, content: "Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍Ok, hai că vorbim mai târziu 👍", senderId: CURRENT_USER_ID, createdAt: minutesAgo(2) },
+  ],
+
+  202: [
+    { id: 20, content: "Ai văzut update-ul?", senderId: 2, createdAt: minutesAgo(200) },
+    { id: 21, content: "Nu încă", senderId: CURRENT_USER_ID, createdAt: minutesAgo(190) },
+    { id: 22, content: "Am refăcut tot layout-ul", senderId: 2, createdAt: minutesAgo(180) },
+    { id: 23, content: "Serios?", senderId: CURRENT_USER_ID, createdAt: minutesAgo(170) },
+    { id: 24, content: "Da, era prea încărcat", senderId: 2, createdAt: minutesAgo(160) },
+    { id: 25, content: "Makes sense", senderId: CURRENT_USER_ID, createdAt: minutesAgo(150) },
+    { id: 26, content: "Ți-am trimis design-ul pe Figma", senderId: 2, createdAt: minutesAgo(15) },
+    { id: 27, content: "Poți să te uiți când ai timp?", senderId: 2, createdAt: minutesAgo(14) },
+    { id: 28, content: "Și să-mi dai feedback", senderId: 2, createdAt: minutesAgo(13) },
+  ],
+
+  203: [
+    { id: 40, content: "Brooooo", senderId: 3, createdAt: minutesAgo(90) },
+    { id: 41, content: "Ce?", senderId: CURRENT_USER_ID, createdAt: minutesAgo(88) },
+    { id: 42, content: "Am văzut ce ai făcut 😂", senderId: 3, createdAt: minutesAgo(85) },
+    { id: 43, content: "Nu era intenționat", senderId: CURRENT_USER_ID, createdAt: minutesAgo(83) },
+    { id: 44, content: "Sigur nu 😏", senderId: 3, createdAt: minutesAgo(80) },
+    { id: 45, content: "😂😂😂", senderId: 3, createdAt: minutesAgo(60) },
+  ],
+
+  204: [
+    { id: 60, content: "Salut, cum merge task-ul?", senderId: 4, createdAt: minutesAgo(300) },
+    { id: 61, content: "Destul de bine", senderId: CURRENT_USER_ID, createdAt: minutesAgo(290) },
+    { id: 62, content: "Cred că termin azi", senderId: CURRENT_USER_ID, createdAt: minutesAgo(280) },
+    { id: 63, content: "Perfect", senderId: 4, createdAt: minutesAgo(270) },
+    { id: 64, content: "Să nu uităm de edge cases", senderId: 4, createdAt: minutesAgo(260) },
+    { id: 65, content: "Da, lucrez și la alea", senderId: CURRENT_USER_ID, createdAt: minutesAgo(250) },
+    { id: 66, content: "Deadline-ul e mâine dimineață", senderId: 4, createdAt: minutesAgo(180) },
+  ],
+
+  205: [],
+};
