@@ -19,6 +19,7 @@ public class UserMapper {
                 u.getProfilePicture(),
                 u.getBio(),
                 u.getRole(),
+                u.isValidated(),
                 u.getCreatedAt()
         );
     }

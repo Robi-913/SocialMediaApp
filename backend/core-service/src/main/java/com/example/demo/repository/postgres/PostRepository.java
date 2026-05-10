@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long> {
@@ -19,4 +20,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findByAuthorIdAndActiveTrue(Long authorId);
 
     Page<Post> findByAuthorIdAndActiveTrue(Long authorId, Pageable pageable);
+
+    Page<Post> findByAuthorIdAndActiveTrueAndModerationStatus(
+            Long authorId,
+            ModerationStatus moderationStatus,
+            Pageable pageable
+    );
+
+    Optional<Post> findByIdAndActiveTrue(Long id);
+
+    Optional<Post> findByIdAndActiveTrueAndModerationStatus(Long id, ModerationStatus moderationStatus);
 }

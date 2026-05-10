@@ -1,16 +1,6 @@
 package com.example.demo.service;
 
 import com.example.demo.dtos.auth.UserDto;
-import com.example.demo.entity.User;
-import com.example.demo.exceptions.NotFoundException;
-import com.example.demo.mapper.UserMapper;
-import com.example.demo.repository.neo4j.UserNodeRepository;
-import com.example.demo.repository.postgres.UserRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.example.demo.dtos.posts.PostDto;
 import com.example.demo.dtos.shared.MinimalUserDto;
 import com.example.demo.dtos.shared.PagedResponseDto;
@@ -19,9 +9,13 @@ import com.example.demo.dtos.users.UpdateUserDto;
 import com.example.demo.dtos.users.UserProfileDto;
 import com.example.demo.entity.User;
 import com.example.demo.entity.enums.FriendStatus;
+import com.example.demo.entity.enums.ModerationStatus;
+import com.example.demo.entity.enums.Role;
 import com.example.demo.exceptions.NotFoundException;
+import com.example.demo.exceptions.UnauthorizedException;
 import com.example.demo.mapper.FeedMapper;
 import com.example.demo.mapper.UserMapper;
+import com.example.demo.repository.neo4j.UserNodeRepository;
 import com.example.demo.repository.postgres.FriendRepository;
 import com.example.demo.repository.postgres.PostRepository;
 import com.example.demo.repository.postgres.UserRepository;
@@ -46,6 +40,19 @@ public class UserService {
     private final PostRepository postRepository;
     private final UserMapper userMapper;
     private final FeedMapper feedMapper;
+
+    @Transactional
+    public UserDto validateUserAccount(Long adminId, Long targetUserId) {
+        log.info("Admin {} validating account {}", adminId, targetUserId);
+
+        ensureAdmin(adminId);
+        User user = findActiveUserById(targetUserId);
+
+        user.setValidated(true);
+        User savedUser = userRepository.save(user);
+
+        return userMapper.toUserDto(savedUser);
+    }
 
     @Transactional
     public UserDto updateProfilePicture(Long userId, String avatarUrl) {
@@ -74,6 +81,13 @@ public class UserService {
     private User findActiveUser(Long userId) {
         return userRepository.findByIdAndActiveTrue(userId)
                 .orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    private void ensureAdmin(Long userId) {
+        User admin = findActiveUserById(userId);
+        if (admin.getRole() != Role.ADMIN) {
+            throw new UnauthorizedException("Only administrators can validate user accounts");
+        }
     }
     
     // GET /users/me
@@ -119,10 +133,14 @@ public class UserService {
     // GET /users/:userId/posts
     public PagedResponseDto<PostDto> getUserPosts(Long authorId, Long currentUserId, int page, int limit) {
         log.info("Fetching posts for user {}", authorId);
-        if (!userRepository.existsById(authorId)) throw new NotFoundException("User not found");
+        if (userRepository.findByIdAndActiveTrue(authorId).isEmpty()) throw new NotFoundException("User not found");
 
         PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.max(limit, 1), Sort.by("createdAt").descending());
-        Page<PostDto> postPage = postRepository.findByAuthorIdAndActiveTrue(authorId, pageable)
+        Page<PostDto> postPage = postRepository.findByAuthorIdAndActiveTrueAndModerationStatus(
+                        authorId,
+                        ModerationStatus.APPROVED,
+                        pageable
+                )
                 .map(p -> feedMapper.toPostDto(p, currentUserId));
 
         return new PagedResponseDto<>(postPage.getContent(), (int) postPage.getTotalElements(), page, limit);

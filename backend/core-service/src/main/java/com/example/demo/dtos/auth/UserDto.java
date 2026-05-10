@@ -11,5 +11,6 @@ public record UserDto(
         String avatarUrl,
         String bio,
         Role role,
+        boolean validated,
         LocalDateTime createdAt
 ) {}

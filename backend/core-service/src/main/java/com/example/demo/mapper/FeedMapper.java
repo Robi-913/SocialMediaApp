@@ -27,6 +27,7 @@ public class FeedMapper {
                 (int) likeRepo.countByPostId(p.getId()),
                 (int) commentRepo.countByPostId(p.getId()),
                 likeRepo.existsByUserIdAndPostId(currentUserId, p.getId()),
+                p.getModerationStatus(),
                 p.getCreatedAt()
         );
     }
