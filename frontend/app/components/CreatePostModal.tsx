@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import Button from "./Button";
+import { uploadFile } from "../lib/api";
 
 interface CreatePostPayload {
   content: string;
@@ -28,7 +29,7 @@ export default function CreatePostModal({
   authorAvatar,
 }: CreatePostModalProps) {
   const [content, setContent] = useState("");
-  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export default function CreatePostModal({
   const handleClose = () => {
     if (isSubmitting) return;
     setContent("");
-    setMediaUrl(null);
+    setMediaFile(null);
     setMediaPreview(null);
     setError(null);
     onClose();
@@ -62,19 +63,16 @@ export default function CreatePostModal({
       setError("Imaginea trebuie să fie mai mică de 5MB.");
       return;
     }
+    setMediaFile(file);
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const result = ev.target?.result as string;
-      setMediaPreview(result);
-      // Backend-ul nu suportă upload de fișiere încă (dacă trimitem base64 pică validarea @Size)
-      // Folosim un mock URL pentru moment până implementăm MinIO/S3
-      setMediaUrl("https://picsum.photos/seed/post/600/400");
+      setMediaPreview(ev.target?.result as string);
     };
     reader.readAsDataURL(file);
   };
 
   const handleRemoveImage = () => {
-    setMediaUrl(null);
+    setMediaFile(null);
     setMediaPreview(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -84,11 +82,14 @@ export default function CreatePostModal({
     setIsSubmitting(true);
     setError(null);
     try {
+      let uploadedUrl: string | undefined;
+      if (mediaFile) {
+        uploadedUrl = await uploadFile(mediaFile, "post");
+      }
       const payload: CreatePostPayload = {
         content: content.trim(),
-        ...(mediaUrl ? { mediaUrl } : {}),
+        ...(uploadedUrl ? { mediaUrl: uploadedUrl } : {}),
       };
-      // TODO: swap mock cu real → POST /posts
       await onSubmit?.(payload);
       handleClose();
     } catch {

@@ -22,7 +22,7 @@ public class FeedMapper {
         return new PostDto(
                 p.getId(),
                 p.getDescription(),
-                null,
+                p.getMediaUrl(),
                 toMinimalUser(p.getAuthor(), currentUserId),
                 (int) likeRepo.countByPostId(p.getId()),
                 (int) commentRepo.countByPostId(p.getId()),

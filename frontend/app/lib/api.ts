@@ -51,3 +51,36 @@ export async function apiFetch<T = unknown>(
 
   return res.json() as Promise<T>;
 }
+
+export async function uploadFile(
+  file: File,
+  kind: "post" | "avatar"
+): Promise<string> {
+  const token = getToken();
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("kind", kind);
+
+  const res = await fetch("/api/uploads", {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: fd,
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+    throw new Error("Session expired. Please log in again.");
+  }
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(
+      (data as { message?: string }).message || `Upload failed (${res.status})`
+    );
+  }
+
+  const data = (await res.json()) as { url: string };
+  return data.url;
+}
