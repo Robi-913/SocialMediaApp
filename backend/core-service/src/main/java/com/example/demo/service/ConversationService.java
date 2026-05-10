@@ -120,4 +120,27 @@ public class ConversationService {
                 });
     }
 
+    // helper method for creating conversations between all users - one time migration
+    @Transactional
+    public void initAllConversations() {
+        log.info("Initializing conversations for all users");
+        List<User> allUsers = userRepo.findAll();
+
+        for (int i = 0; i < allUsers.size(); i++) {
+            for (int j = i + 1; j < allUsers.size(); j++) {
+                User u1 = allUsers.get(i);
+                User u2 = allUsers.get(j);
+                conversationRepo.findByUsers(u1.getId(), u2.getId())
+                        .orElseGet(() -> {
+                            log.info("Creating conversation between {} and {}", u1.getId(), u2.getId());
+                            return conversationRepo.save(Conversation.builder()
+                                    .user1(u1)
+                                    .user2(u2)
+                                    .build());
+                        });
+            }
+        }
+        log.info("All conversations initialized");
+    }
+
 }

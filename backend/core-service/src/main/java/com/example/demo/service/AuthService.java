@@ -29,7 +29,7 @@ public class AuthService {
     private final FriendService friendService;
     private final UserMapper userMapper;
     private final EmailService emailService;
-
+    private final ConversationService conversationService;
 
     public AuthResponse register(RegisterRequest req) {
         log.info("Registering user with email {}", req.email());
@@ -43,6 +43,13 @@ public class AuthService {
                 userMapper.toUser(req, passwordEncoder.encode(req.password())));
         friendService.createUserNode(user.getId(), user.getEmail(), user.getUsername(),
                 user.getFirstName(), user.getLastName(), user.getProfilePicture());
+
+        log.info("Creating conversations for new user {}", user.getId());
+        userRepository.findAll().forEach(other -> {
+            if (!other.getId().equals(user.getId())) {
+                conversationService.createOrGet(user.getId(), other.getId());
+            }
+        });
 
         emailService.sendRegistrationConfirmation(user);
 
