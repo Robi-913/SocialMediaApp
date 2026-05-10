@@ -4,7 +4,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import PostCard from "./Postcard";
 import PostModal from "./PostModal";
-import { getFeedMock, toggleLikeMock, type Post } from "../mock/feeddata";
+import { getFeedMock, toggleLikeMock } from "../mock/feeddata";
+import Link from "next/link";
+import type { Post } from "../types";
 
 function SkeletonCard({ hasImage = false }: { hasImage?: boolean }) {
   return (
@@ -69,6 +71,9 @@ function EndOfFeed() {
   );
 }
 
+
+
+
 export default function HomeFeed() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [page, setPage] = useState(1);
@@ -76,16 +81,68 @@ export default function HomeFeed() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [useMock, setUseMock] = useState(false);
   const loaderRef = useRef<HTMLDivElement>(null);
+
+  const fetchFeed = useCallback(
+    async (pageNum: number, append = false) => {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("token") : null;
+
+      try {
+        if (token && !useMock) {
+          const res = await fetch(`/api/feed?page=${pageNum}&limit=5`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403) {
+              window.location.href = "/login";
+              return;
+            }
+            throw new Error("Feed request failed");
+          }
+
+          const data: {
+            data: unknown[];
+            total: number;
+            nextCursor: string | null;
+          } = await res.json();
+
+          const items: Post[] = data.data as Post[];
+          setPosts((prev) => (append ? [...prev, ...items] : items));
+          setHasMore(data.nextCursor !== null);
+          setPage(pageNum + 1);
+        } else {
+          setUseMock(true);
+          const result = await getFeedMock(pageNum, 3);
+          setPosts((prev) =>
+            append ? [...prev, ...result.data] : result.data
+          );
+          setHasMore(result.nextCursor !== null);
+          setPage(pageNum + 1);
+        }
+      } catch (err) {
+        console.error("Feed fetch error:", err);
+        if (!useMock) {
+          setUseMock(true);
+          const result = await getFeedMock(pageNum, 3);
+          setPosts((prev) =>
+            append ? [...prev, ...result.data] : result.data
+          );
+          setHasMore(result.nextCursor !== null);
+          setPage(pageNum + 1);
+        }
+      }
+    },
+    [useMock]
+  );
 
   useEffect(() => {
     (async () => {
       setLoading(true);
       try {
-        const result = await getFeedMock(1, 3);
-        setPosts(result.data);
-        setHasMore(result.nextCursor !== null);
-        setPage(2);
+        await fetchFeed(1, false);
       } finally {
         setLoading(false);
       }
@@ -96,14 +153,11 @@ export default function HomeFeed() {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
-      const result = await getFeedMock(page, 3);
-      setPosts((prev) => [...prev, ...result.data]);
-      setHasMore(result.nextCursor !== null);
-      setPage((p) => p + 1);
+      await fetchFeed(page, true);
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, page]);
+  }, [loadingMore, hasMore, page, fetchFeed]);
 
   useEffect(() => {
     if (!loaderRef.current) return;
@@ -111,15 +165,40 @@ export default function HomeFeed() {
       (entries) => {
         if (entries[0].isIntersecting) loadMore();
       },
-      { threshold: 0.1, rootMargin: "100px" },
+      { threshold: 0.1, rootMargin: "100px" }
     );
     observer.observe(loaderRef.current);
     return () => observer.disconnect();
   }, [loadMore]);
 
-  const handleLikeToggle = async (postId: string, currentlyLiked: boolean) => {
+  const handleLikeToggle = async (postId: number, currentlyLiked: boolean) => {
+    const token =
+      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+
+    if (token && !useMock) {
+      try {
+        const res = await fetch(`/api/posts/${postId}/like`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const result: { liked: boolean; likeCount: number } =
+            await res.json();
+          setPosts((prev) =>
+            prev.map((p) =>
+              p.id === postId
+                ? { ...p, isLiked: result.liked, likeCount: result.likeCount }
+                : p
+            )
+          );
+          return;
+        }
+      } catch (err) {
+        console.error("Like toggle error:", err);
+      }
+    }
+
     await toggleLikeMock(postId, currentlyLiked);
-    // TODO: swap for real API call
   };
 
   if (loading) {
@@ -128,6 +207,28 @@ export default function HomeFeed() {
         <SkeletonCard />
         <SkeletonCard hasImage />
         <SkeletonCard />
+      </div>
+    );
+  }
+
+  if (posts.length === 0) {
+    return (
+      <div className="flex flex-col items-center py-16 gap-3 text-[#232323]/40">
+        <svg
+          viewBox="0 0 24 24"
+          className="w-10 h-10"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.2}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+          />
+        </svg>
+        <p className="text-sm font-medium">Your feed is empty</p>
+        <p className="text-xs">Add new friends to view more posts!</p>
       </div>
     );
   }
@@ -158,7 +259,6 @@ export default function HomeFeed() {
         {!hasMore && <EndOfFeed />}
       </div>
 
-      {/* Modal lives outside card tree so overflow:hidden nu îl taie */}
       <PostModal post={selectedPost} onClose={() => setSelectedPost(null)} />
     </>
   );

@@ -20,17 +20,15 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      // TODO: uncomment when API is ready
-      // const res = await fetch("/api/auth/login", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(form),
-      // });
-      // const data = await res.json();
-      // if (!res.ok) throw new Error(data.message || "Login failed");
-      // localStorage.setItem("token", data.token);
-      // window.location.href = "/feed";
-      await new Promise((r) => setTimeout(r, 800));
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: form.email, password: form.password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Login failed");
+      localStorage.setItem("token", data.accessToken);
+      localStorage.setItem("user", JSON.stringify(data.user));
       window.location.href = "/home";
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong");

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import type { Post } from "../mock/feeddata";
+import Link from "next/link";
+import type { Post } from "../types";
 
 function timeAgo(dateString: string): string {
   const diff = Date.now() - new Date(dateString).getTime();
@@ -160,7 +161,7 @@ function Avatar({
 
 interface PostCardProps {
   post: Post;
-  onLikeToggle: (postId: string, currentlyLiked: boolean) => void;
+  onLikeToggle: (postId: number, currentlyLiked: boolean) => void;
   onOpenModal: () => void;
 }
 
@@ -200,15 +201,23 @@ export default function PostCard({
     >
       {/* Header */}
       <div className="flex items-center gap-3 px-5 pt-5 pb-4">
-        <Avatar src={post.author.avatar} name={post.author.displayName} />
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-[#232323] text-sm leading-tight truncate">
-            {post.author.displayName}
-          </p>
-          <p className="text-[#232323]/45 text-xs mt-0.5">
-            @{post.author.username} · {timeAgo(post.createdAt)}
-          </p>
-        </div>
+        <Link href={`/profile/${post.author.id}`} className="flex items-center gap-3">
+          <Avatar
+            src={
+              post.author.avatarUrl ||
+              `https://api.dicebear.com/7.x/avataaars/svg?seed=${post.author.username}`
+            }
+            name={post.author.displayName}
+          />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-[#232323] text-sm leading-tight truncate">
+              {post.author.displayName}
+            </p>
+            <p className="text-[#232323]/45 text-xs mt-0.5">
+              @{post.author.username} · {timeAgo(post.createdAt)}
+            </p>
+          </div>
+        </Link>
       </div>
 
       {/* Media */}

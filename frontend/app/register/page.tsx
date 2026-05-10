@@ -7,7 +7,8 @@ import Button from "../components/Button";
 export default function RegisterPage() {
   const [form, setForm] = useState({
     username: "",
-    name: "",
+    firstName: "",
+    lastName: "",
     email: "",
     password: "",
   });
@@ -25,18 +26,22 @@ export default function RegisterPage() {
     setLoading(true);
     setError("");
     try {
-      // TODO: When API ready
-      // const res = await fetch("/api/auth/register", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(form),
-      // });
-      // const data = await res.json();
-      // if (!res.ok) throw new Error(data.message || "Registration failed");
-      // localStorage.setItem("token", data.token);
-      // window.location.href = "/feed";
-      await new Promise((r) => setTimeout(r, 800));
-      alert("Ready to connect to API");
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: form.username,
+          email: form.email,
+          password: form.password,
+          firstName: form.firstName,
+          lastName: form.lastName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Registration failed");
+      localStorage.setItem("token", data.accessToken);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      window.location.href = "/home";
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -80,12 +85,20 @@ export default function RegisterPage() {
               autoComplete="username"
             />
             <Field
-              label="Your Name"
-              name="name"
+              label="First Name"
+              name="firstName"
               type="text"
-              value={form.name}
+              value={form.firstName}
               onChange={handleChange}
-              autoComplete="name"
+              autoComplete="given-name"
+            />
+            <Field
+              label="Last Name"
+              name="lastName"
+              type="text"
+              value={form.lastName}
+              onChange={handleChange}
+              autoComplete="family-name"
             />
             <Field
               label="Email"

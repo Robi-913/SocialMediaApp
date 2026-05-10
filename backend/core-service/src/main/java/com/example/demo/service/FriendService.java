@@ -58,7 +58,8 @@ public class FriendService {
 
     // PUT /friends/request/:requestId
     @Transactional
-    public FriendActionResponseDto handleRequest(Long requestId, Long currentUserId, FriendActionDto.FriendAction action) {
+    public FriendActionResponseDto handleRequest(Long requestId, Long currentUserId,
+            FriendActionDto.FriendAction action) {
         log.info("User {} performing {} on friend request {}", currentUserId, action, requestId);
 
         Friend f = friendRepo.findById(requestId)
@@ -136,26 +137,11 @@ public class FriendService {
         log.info("Fetching friend suggestions for user {}", userId);
 
         List<UserNode> recommendations = userNodeRepo.findFriendRecommendations(userId);
-        log.info("Found {} smart recommendations for user {}", recommendations.size(), userId);
 
-        // daca avem mai putin de 10 recomandari inteligente, completam cu random
-        if (recommendations.size() < 10) {
-            int needed = 10 - recommendations.size();
-            log.info("Completing with {} random users for user {}", needed, userId);
-
-            Set<Long> existingIds = recommendations.stream()
-                    .map(UserNode::getId)
-                    .collect(Collectors.toSet());
-            existingIds.add(userId);
-
-            List<UserNode> random = userNodeRepo.findRandomUsers(userId, needed + 5)
-                    .stream()
-                    .filter(n -> !existingIds.contains(n.getId()))
-                    .limit(needed)
-                    .toList();
-
-            recommendations = new ArrayList<>(recommendations);
-            recommendations.addAll(random);
+        // if no friends are found, fall back to random users
+        if (recommendations.isEmpty()) {
+            log.info("No mutual friends found for user {}, falling back to random users", userId);
+            recommendations = userNodeRepo.findRandomUsers(userId, limit);
         }
 
         List<FriendSuggestionDto> data = recommendations.stream()
@@ -173,9 +159,10 @@ public class FriendService {
         return new PagedResponseDto<>(data, data.size(), 1, limit);
     }
 
-    // apelam din auth service la register
+    // called from auth service on register
     @Transactional
-    public void createUserNode(Long id, String email, String username, String firstName, String lastName, String avatarUrl) {
+    public void createUserNode(Long id, String email, String username, String firstName, String lastName,
+            String avatarUrl) {
         log.info("Creating Neo4j node for user {}", id);
 
         if (id == null || email == null || username == null) {
