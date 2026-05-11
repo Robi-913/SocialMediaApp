@@ -65,16 +65,8 @@ public class FriendService {
         Friend f = friendRepo.findById(requestId)
                 .orElseThrow(() -> new NotFoundException("Friend request not found"));
 
-        if (f.getRequester().getId().equals(currentUserId)) {
-            if (action == FriendActionDto.FriendAction.DECLINE) {
-                if (f.getStatus() != FriendStatus.PENDING)
-                    throw new IllegalStateException("Cannot cancel an already accepted/declined request");
-                friendRepo.delete(f);
-                log.info("Friend request {} canceled by requester {}", requestId, currentUserId);
-                return new FriendActionResponseDto("canceled");
-            }
-            throw new UnauthorizedException("Not authorized");
-        }
+        if (f.getRequester().getId().equals(currentUserId))
+            throw new UnauthorizedException("Use DELETE /friends/request/:requestId to cancel your own request");
 
         // ACCEPT / DECLINE - doar cel care a primit cererea
         if (!f.getReceiver().getId().equals(currentUserId))
