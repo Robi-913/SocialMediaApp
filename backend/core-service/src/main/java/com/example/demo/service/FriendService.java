@@ -67,6 +67,8 @@ public class FriendService {
 
         if (f.getRequester().getId().equals(currentUserId)) {
             if (action == FriendActionDto.FriendAction.DECLINE) {
+                if (f.getStatus() != FriendStatus.PENDING)
+                    throw new IllegalStateException("Cannot cancel an already accepted/declined request");
                 friendRepo.delete(f);
                 log.info("Friend request {} canceled by requester {}", requestId, currentUserId);
                 return new FriendActionResponseDto("canceled");
@@ -115,7 +117,7 @@ public class FriendService {
     public PagedResponseDto<MinimalUserDto> getFriends(Long userId, int page, int limit) {
         log.info("Fetching friends list for user {}", userId);
 
-        List<MinimalUserDto> data = friendRepo.findAcceptedFriends(userId)
+        List<MinimalUserDto> data = friendRepo.findAcceptedFriendsWithUsers(userId, FriendStatus.ACCEPTED)
                 .stream()
                 .map(f -> {
                     User friend = f.getRequester().getId().equals(userId)
@@ -186,6 +188,8 @@ public class FriendService {
                 .orElseThrow(() -> new NotFoundException("Friend request not found"));
         if (!f.getRequester().getId().equals(currentUserId))
             throw new UnauthorizedException("Not authorized");
+        if (f.getStatus() != FriendStatus.PENDING)
+            throw new ConflictException("Only pending friend requests can be canceled; use unfriend for accepted friendships");
         friendRepo.delete(f);
     }
 

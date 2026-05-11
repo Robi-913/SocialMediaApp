@@ -27,7 +27,18 @@ public interface FriendRepository extends JpaRepository<Friend, Long> {
             Long requesterId, Long receiverId, FriendStatus status
     );
 
-    @Query("SELECT f FROM Friend f WHERE (f.requester.id = :userId OR f.receiver.id = :userId) AND f.status = 'ACCEPTED'")
+    @Query("SELECT f FROM Friend f " +
+            "LEFT JOIN FETCH f.requester " +
+            "LEFT JOIN FETCH f.receiver " +
+            "WHERE (f.requester.id = :userId OR f.receiver.id = :userId) " +
+            "AND f.status = :status")
+    List<Friend> findAcceptedFriendsWithUsers(@Param("userId") Long userId, @Param("status") FriendStatus status);
+
+    @Query("SELECT f FROM Friend f " +
+            "LEFT JOIN FETCH f.requester " +
+            "LEFT JOIN FETCH f.receiver " +
+            "WHERE (f.requester.id = :userId OR f.receiver.id = :userId) " +
+            "AND f.status = 'ACCEPTED'")
     List<Friend> findAcceptedFriends(@Param("userId") Long userId);
 
     @Query("SELECT COUNT(f) FROM Friend f WHERE f.status = :status " +

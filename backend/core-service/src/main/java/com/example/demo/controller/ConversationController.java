@@ -63,10 +63,4 @@ public class ConversationController {
         return ResponseEntity.noContent().build();
     }
 
-    // POST /conversations/init-all - admin only, one time migration
-    @PostMapping("/init-all")
-    public ResponseEntity<Void> initAllConversations() {
-        conversationService.initAllConversations();
-        return ResponseEntity.ok().build();
-    }
 }
