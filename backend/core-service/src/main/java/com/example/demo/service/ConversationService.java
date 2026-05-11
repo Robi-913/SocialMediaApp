@@ -46,10 +46,6 @@ public class ConversationService {
     public ConversationDto createOrGet(Long userId, Long participantId) {
         log.info("User {} creating/getting conversation with {}", userId, participantId);
 
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes
         // returnam conversatia existenta daca exista
         return conversationRepo.findByUsers(userId, participantId)
                 .map(c -> conversationMapper.toConversationDto(c, userId))
