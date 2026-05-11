@@ -59,18 +59,27 @@ public class FriendService {
     // PUT /friends/request/:requestId
     @Transactional
     public FriendActionResponseDto handleRequest(Long requestId, Long currentUserId,
-            FriendActionDto.FriendAction action) {
+                                                 FriendActionDto.FriendAction action) {
         log.info("User {} performing {} on friend request {}", currentUserId, action, requestId);
 
         Friend f = friendRepo.findById(requestId)
                 .orElseThrow(() -> new NotFoundException("Friend request not found"));
 
+        // CANCEL - doar cel care a trimis cererea
+        if (action == FriendActionDto.FriendAction.CANCEL) {
+            if (!f.getRequester().getId().equals(currentUserId))
+                throw new UnauthorizedException("Not authorized to cancel this request");
+            friendRepo.delete(f);
+            log.info("Friend request {} canceled by user {}", requestId, currentUserId);
+            return new FriendActionResponseDto("canceled");
+        }
+
+        // ACCEPT / DECLINE - doar cel care a primit cererea
         if (!f.getReceiver().getId().equals(currentUserId))
             throw new UnauthorizedException("Not authorized");
 
         if (action == FriendActionDto.FriendAction.ACCEPT) {
             f.setStatus(FriendStatus.ACCEPTED);
-            // @Transactional - nu am nevoie de save pt JPA
 
             UserNode requester = userNodeRepo.findById(f.getRequester().getId())
                     .orElseThrow(() -> new NotFoundException("User node not found"));
@@ -78,7 +87,7 @@ public class FriendService {
                     .orElseThrow(() -> new NotFoundException("User node not found"));
 
             requester.getFriends().add(receiver);
-            userNodeRepo.save(requester); // pt Neo4j trebuie save explicit
+            userNodeRepo.save(requester);
 
             log.info("Friendship established between {} and {}", f.getRequester().getId(), currentUserId);
             return new FriendActionResponseDto("accepted");
@@ -106,9 +115,20 @@ public class FriendService {
     public PagedResponseDto<MinimalUserDto> getFriends(Long userId, int page, int limit) {
         log.info("Fetching friends list for user {}", userId);
 
-        List<MinimalUserDto> data = userNodeRepo.findFriendsOf(userId)
+        List<MinimalUserDto> data = friendRepo.findAcceptedFriends(userId)
                 .stream()
-                .map(friendMapper::toMinimalUserFromNode)
+                .map(f -> {
+                    User friend = f.getRequester().getId().equals(userId)
+                            ? f.getReceiver()
+                            : f.getRequester();
+                    return new MinimalUserDto(
+                            friend.getId(),
+                            friend.getUsername(),
+                            friend.getDisplayName(),
+                            friend.getProfilePicture(),
+                            RelationshipStatus.FRIEND
+                    );
+                })
                 .toList();
 
         return new PagedResponseDto<>(data, data.size(), page, limit);
