@@ -1,5 +1,6 @@
 package com.example.demo.mapper;
 
+import com.example.demo.dtos.auth.AdminUserDto;
 import com.example.demo.dtos.auth.RegisterRequest;
 import com.example.demo.dtos.auth.UserDto;
 import com.example.demo.dtos.users.PublicUserProfileDto;
@@ -19,6 +20,21 @@ public class UserMapper {
                 u.getProfilePicture(),
                 u.getBio(),
                 u.getRole(),
+                u.isValidated(),
+                u.getCreatedAt()
+        );
+    }
+
+    public AdminUserDto toAdminUserDto(User u) {
+        return new AdminUserDto(
+                u.getId(),
+                u.getUsername(),
+                u.getDisplayName(),
+                u.getEmail(),
+                u.getProfilePicture(),
+                u.getBio(),
+                u.getRole(),
+                u.isValidated(),
                 u.getCreatedAt()
         );
     }

@@ -45,8 +45,8 @@ public class FeedService {
                 .map(UserNode::getId)
                 .collect(Collectors.toSet());
 
-        // luam toate postarile active si aprobate
-        List<Post> allPosts = postRepo.findAllActiveByModerationStatus(ModerationStatus.APPROVED);
+        // luam toate postarile active care nu sunt ascunse de moderare
+        List<Post> allPosts = postRepo.findByActiveTrueAndModerationStatusIn(ModerationStatus.PUBLICLY_VISIBLE);
 
         // filtram dupa privacy - FRIENDS se vede doar de prieteni sau autor
         List<Post> visiblePosts = allPosts.stream()

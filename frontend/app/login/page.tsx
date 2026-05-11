@@ -29,7 +29,7 @@ export default function LoginPage() {
       if (!res.ok) throw new Error(data.message || "Login failed");
       localStorage.setItem("token", data.accessToken);
       localStorage.setItem("user", JSON.stringify(data.user));
-      window.location.href = "/home";
+      window.location.href = data.user?.role === "ADMIN" ? "/admin" : "/home";
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {

@@ -42,4 +42,25 @@ public interface UserRepository extends JpaRepository<User, Long> {
             ORDER BY u.username ASC
             """)
     Page<User> searchActiveUsersByHandle(@Param("handle") String handle, Pageable pageable);
+
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.active = true
+              AND (
+                  LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(CONCAT(CONCAT(u.firstName, ' '), u.lastName)) LIKE LOWER(CONCAT('%', :query, '%'))
+               OR LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%'))
+              )
+            ORDER BY u.createdAt DESC
+            """)
+    Page<User> searchActiveUsersByUsernameDisplayNameOrEmail(@Param("query") String query, Pageable pageable);
+
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.active = true
+            ORDER BY u.createdAt DESC
+            """)
+    Page<User> findAllActiveUsers(Pageable pageable);
 }

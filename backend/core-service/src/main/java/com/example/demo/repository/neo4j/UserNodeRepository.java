@@ -42,4 +42,7 @@ public interface UserNodeRepository extends Neo4jRepository<UserNode, Long> {
 
     @Query("MATCH (u:User {id: $userId}) REMOVE u.avatarUrl")
     void deleteAvatarUrl(Long userId);
+
+    @Query("MATCH (u:User {id: $userId}) DETACH DELETE u")
+    void deleteUserNode(Long userId);
 }

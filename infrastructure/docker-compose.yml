@@ -14,6 +14,8 @@ services:
         condition: service_started
       minio:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/core_db
       NEO4J_URI: bolt://neo4j:7687
@@ -26,6 +28,9 @@ services:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin
       MINIO_BUCKET: media
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MODERATION_REQUESTS_TOPIC: posts.moderation.requests
+      MODERATION_RESULTS_TOPIC: posts.moderation.results
     networks:
       - app-network
 
@@ -35,6 +40,21 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_REQUESTS_TOPIC: posts.moderation.requests
+      KAFKA_RESULTS_TOPIC: posts.moderation.results
+      KAFKA_GROUP_ID: ai-service
+      TEXT_MODEL: cardiffnlp/twitter-roberta-base-offensive
+      IMAGE_MODEL: Falconsai/nsfw_image_detection
+      HIGH_THRESHOLD: "0.85"
+      LOW_THRESHOLD: "0.55"
+      HF_HOME: /models
+    volumes:
+      - hf_models:/models
     networks:
       - app-network
 
@@ -70,8 +90,8 @@ services:
       test: ["CMD-SHELL", "cypher-shell -u neo4j -p neo4jpassword 'RETURN 1'"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 30s
+      retries: 15
+      start_period: 120s
     networks:
       - app-network
 
@@ -181,6 +201,7 @@ volumes:
   neo4j_data:
   kafka_data:
   minio_data:
+  hf_models:
 
 networks:
   app-network:
