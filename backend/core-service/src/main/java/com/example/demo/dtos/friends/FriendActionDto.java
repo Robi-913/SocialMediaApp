@@ -7,6 +7,6 @@ public record FriendActionDto(
         FriendAction action
 ) {
     public enum FriendAction {
-        ACCEPT, DECLINE, CANCEL
+        ACCEPT, DECLINE
     }
 }

@@ -65,13 +65,13 @@ public class FriendService {
         Friend f = friendRepo.findById(requestId)
                 .orElseThrow(() -> new NotFoundException("Friend request not found"));
 
-        // CANCEL - doar cel care a trimis cererea
-        if (action == FriendActionDto.FriendAction.CANCEL) {
-            if (!f.getRequester().getId().equals(currentUserId))
-                throw new UnauthorizedException("Not authorized to cancel this request");
-            friendRepo.delete(f);
-            log.info("Friend request {} canceled by user {}", requestId, currentUserId);
-            return new FriendActionResponseDto("canceled");
+        if (f.getRequester().getId().equals(currentUserId)) {
+            if (action == FriendActionDto.FriendAction.DECLINE) {
+                friendRepo.delete(f);
+                log.info("Friend request {} canceled by requester {}", requestId, currentUserId);
+                return new FriendActionResponseDto("canceled");
+            }
+            throw new UnauthorizedException("Not authorized");
         }
 
         // ACCEPT / DECLINE - doar cel care a primit cererea
