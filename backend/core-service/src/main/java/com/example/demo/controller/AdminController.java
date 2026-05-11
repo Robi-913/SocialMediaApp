@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import com.example.demo.dtos.admin.UpdateModerationStatusDto;
+import com.example.demo.dtos.auth.AdminUserDto;
 import com.example.demo.dtos.auth.UserDto;
 import com.example.demo.dtos.posts.PostDto;
 import com.example.demo.dtos.shared.PagedResponseDto;
@@ -68,6 +69,16 @@ public class AdminController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long id) {
         return ResponseEntity.ok(adminService.validateUserAccount(userId(jwt), id));
+    }
+
+    // GET /admin/users
+    @GetMapping("/users")
+    public ResponseEntity<PagedResponseDto<AdminUserDto>> listUsers(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false, defaultValue = "") String q,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int limit) {
+        return ResponseEntity.ok(adminService.listAndSearchUsers(userId(jwt), q, page, limit));
     }
 
     // DELETE /admin/users/:id

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import AppNavbar from "../components/Navbar";
+
 import { apiFetch, getStoredUser } from "../lib/api";
 import type { ModerationStatus, PagedResponse, Post } from "../types";
 
@@ -371,34 +371,56 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-gradient-radial pb-20">
-      <AppNavbar
-        user={{
-          username: user?.username ?? "admin",
-          avatar: user?.avatarUrl ?? undefined,
-        }}
-      />
+      {/* Admin Header */}
+      <div className="sticky top-0 z-50 border-b border-black/10 bg-[#faf9fc]/95 backdrop-blur-sm shadow-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-xl font-bold text-[var(--color-text)]">Admin</span>
+            <span className="text-[var(--color-text-faint)]">•</span>
+            <span className="text-[var(--color-text-muted)]">Moderation</span>
+          </div>
+          <button
+            onClick={() => {
+              localStorage.removeItem("token");
+              localStorage.removeItem("user");
+              router.push("/login");
+            }}
+            className="px-3 py-1.5 rounded text-sm text-[var(--color-text-muted)] hover:text-red-600 hover:bg-red-100/50 transition-all"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
 
-      <main className="max-w-3xl mx-auto px-6 pt-28">
+      <main className="max-w-3xl mx-auto px-6 pt-8">
         {/* Header */}
-        <div className="mb-6">
-          <p
-            className="text-xs uppercase tracking-[0.18em] text-[var(--color-text-faint)]"
-            style={{ fontFamily: "var(--font-body)" }}
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div className="flex-1">
+            <p
+              className="text-xs uppercase tracking-[0.18em] text-[var(--color-text-faint)]"
+              style={{ fontFamily: "var(--font-body)" }}
+            >
+              Moderation
+            </p>
+            <h1
+              className="mt-1 text-3xl font-bold text-gradient"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              Admin queue
+            </h1>
+            <p
+              className="mt-1 text-sm text-[var(--color-text-muted)]"
+              style={{ fontFamily: "var(--font-body)" }}
+            >
+              {headerSubtitle}
+            </p>
+          </div>
+          <Link
+            href="/admin/users"
+            className="mt-1 px-4 py-2 rounded-lg bg-[var(--color-periwinkle)]/40 hover:bg-[var(--color-periwinkle)]/60 text-[#5a5f99] font-semibold text-sm transition-all"
           >
-            Moderation
-          </p>
-          <h1
-            className="mt-1 text-3xl font-bold text-gradient"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Admin queue
-          </h1>
-          <p
-            className="mt-1 text-sm text-[var(--color-text-muted)]"
-            style={{ fontFamily: "var(--font-body)" }}
-          >
-            {headerSubtitle}
-          </p>
+            Manage Users
+          </Link>
         </div>
 
         {/* Tabs */}

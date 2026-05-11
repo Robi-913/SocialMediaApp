@@ -4,9 +4,23 @@ export interface UserDto {
   id: number;
   username: string;
   displayName: string;
+  email: string;
   avatarUrl: string | null;
   bio: string | null;
   role: "USER" | "ADMIN";
+  validated: boolean;
+  createdAt: string;
+}
+
+export interface AdminUserDto {
+  id: number;
+  username: string;
+  displayName: string;
+  email: string;
+  avatarUrl: string | null;
+  bio: string | null;
+  role: "USER" | "ADMIN";
+  validated: boolean;
   createdAt: string;
 }
 

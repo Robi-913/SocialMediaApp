@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.dtos.auth.AdminUserDto;
 import com.example.demo.dtos.auth.UserDto;
 import com.example.demo.dtos.posts.PostDto;
 import com.example.demo.dtos.shared.PagedResponseDto;
@@ -88,5 +89,26 @@ public class AdminService {
 
         user.setValidated(true);
         return userMapper.toUserDto(userRepository.save(user));
+    }
+
+    public PagedResponseDto<AdminUserDto> listAndSearchUsers(Long adminId, String query, int page, int limit) {
+        int safePage = Math.max(page, 1);
+        int safeLimit = Math.max(limit, 1);
+        String normalizedQuery = query == null ? "" : query.trim();
+
+        log.info("Admin {} listing/searching users with query '{}'", adminId, normalizedQuery);
+
+        PageRequest pageable = PageRequest.of(safePage - 1, safeLimit, Sort.by("createdAt").descending());
+
+        Page<AdminUserDto> result;
+        if (normalizedQuery.isBlank()) {
+            result = userRepository.findAllActiveUsers(pageable)
+                    .map(userMapper::toAdminUserDto);
+        } else {
+            result = userRepository.searchActiveUsersByUsernameDisplayNameOrEmail(normalizedQuery, pageable)
+                    .map(userMapper::toAdminUserDto);
+        }
+
+        return new PagedResponseDto<>(result.getContent(), (int) result.getTotalElements(), safePage, safeLimit);
     }
 }
