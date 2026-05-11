@@ -66,7 +66,7 @@ public class FriendService {
                 .orElseThrow(() -> new NotFoundException("Friend request not found"));
 
         if (f.getRequester().getId().equals(currentUserId))
-            throw new UnauthorizedException("Use DELETE /friends/request/:requestId to cancel your own request");
+            throw new UnauthorizedException("Use DELETE /friends/request/{requestId} to cancel your own request");
 
         // ACCEPT / DECLINE - doar cel care a primit cererea
         if (!f.getReceiver().getId().equals(currentUserId))

@@ -4,7 +4,6 @@ import com.example.demo.dtos.chat.*;
 import com.example.demo.entity.Conversation;
 import com.example.demo.entity.Message;
 import com.example.demo.entity.User;
-import com.example.demo.entity.enums.RelationshipStatus;
 import com.example.demo.exceptions.NotFoundException;
 import com.example.demo.exceptions.UnauthorizedException;
 import com.example.demo.mapper.ConversationMapper;
@@ -28,7 +27,6 @@ public class ConversationService {
     private final MessageRepository messageRepo;
     private final UserRepository userRepo;
     private final ConversationMapper conversationMapper;
-    private final FriendService friendService;
 
 
 
