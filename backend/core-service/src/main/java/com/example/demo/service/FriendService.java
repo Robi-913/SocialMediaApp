@@ -177,8 +177,8 @@ public class FriendService {
                                 n.getUsername(),
                                 n.getFirstName() + " " + n.getLastName(),
                                 n.getAvatarUrl(),
-                                getRelationshipStatus(userId, n.getId())
-                        ), 0))
+                                getRelationshipStatus(userId, n.getId())),
+                        0))
                 .toList();
 
         return new PagedResponseDto<>(data, data.size(), 1, limit);
@@ -225,7 +225,8 @@ public class FriendService {
 
     // helper - returneaza statusul relatiei dintre 2 useri
     public RelationshipStatus getRelationshipStatus(Long currentUserId, Long targetUserId) {
-        if (currentUserId.equals(targetUserId)) return RelationshipStatus.NOT_FRIEND;
+        if (currentUserId.equals(targetUserId))
+            return RelationshipStatus.NOT_FRIEND;
 
         return friendRepo.findByRequesterIdAndReceiverId(currentUserId, targetUserId)
                 .or(() -> friendRepo.findByRequesterIdAndReceiverId(targetUserId, currentUserId))

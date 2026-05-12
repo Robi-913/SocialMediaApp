@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import Button from "./Button";
 
@@ -87,6 +87,7 @@ interface ProfileHeroProps {
   onAddFriend?: () => void;
   onRemoveFriend?: () => void;
   onMessage?: () => void;
+  requestSent?: boolean;
 }
 
 export default function ProfileHero({
@@ -96,6 +97,7 @@ export default function ProfileHero({
   onAddFriend,
   onRemoveFriend,
   onMessage,
+  requestSent = false,
 }: ProfileHeroProps) {
   return (
     <motion.section
@@ -155,13 +157,45 @@ export default function ProfileHero({
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={user.isFriend ? onRemoveFriend : onAddFriend}
-              >
-                {user.isFriend ? "Remove friend" : "+ Add friend"}
-              </Button>
+              <div className="w-[210px]">
+                <AnimatePresence mode="wait">
+                  {user.isFriend ? (
+                    <motion.div
+                      key="remove"
+                      className="w-full flex justify-center"
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                    >
+                      <Button variant="primary" size="sm" className="w-full flex justify-center" onClick={onRemoveFriend}>
+                        Remove friend
+                      </Button>
+                    </motion.div>
+                  ) : requestSent ? (
+                    <motion.div
+                      key="sent"
+                      className="w-full flex justify-center"
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                    >
+                      <Button variant="primary" size="sm" className="w-full flex justify-center opacity-70" onClick={onRemoveFriend}>
+                        Sent
+                      </Button>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="add"
+                      className="w-full flex justify-center"
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                    >
+                      <Button variant="primary" size="sm" className="w-full flex justify-center" onClick={onAddFriend}>
+                        + Add friend
+                      </Button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+              
               <Button variant="secondary" size="sm" onClick={onMessage}>
                 Message
               </Button>
