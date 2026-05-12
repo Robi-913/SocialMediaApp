@@ -6,6 +6,7 @@ import com.example.demo.dtos.shared.PagedResponseDto;
 import com.example.demo.entity.Friend;
 import com.example.demo.entity.User;
 import com.example.demo.entity.enums.FriendStatus;
+import com.example.demo.entity.enums.NotificationType;
 import com.example.demo.entity.enums.RelationshipStatus;
 import com.example.demo.entity.neo4j.UserNode;
 import com.example.demo.exceptions.ConflictException;
@@ -19,10 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -32,6 +30,7 @@ public class FriendService {
     private final FriendRepository friendRepo;
     private final UserNodeRepository userNodeRepo;
     private final FriendMapper friendMapper;
+    private final NotificationService notificationService;
 
     // POST /friends/request/:targetUserId
     @Transactional
@@ -44,7 +43,6 @@ public class FriendService {
         if (friendRepo.existsByRequesterIdAndReceiverIdAndStatus(requesterId, targetUserId, FriendStatus.PENDING))
             throw new ConflictException("Friend request already sent");
 
-        // TODO: replace with actual users from repository
         Friend f = Friend.builder()
                 .requester(User.builder().id(requesterId).build())
                 .receiver(User.builder().id(targetUserId).build())
@@ -53,6 +51,14 @@ public class FriendService {
 
         friendRepo.save(f);
         log.info("Friend request created with id {}", f.getId());
+
+        notificationService.createNotification(
+                targetUserId,
+                NotificationType.FRIEND_REQUEST,
+                "You have a new friend request",
+                f.getId()
+        );
+
         return friendMapper.toSendResponse(f);
     }
 
@@ -68,7 +74,6 @@ public class FriendService {
         if (f.getRequester().getId().equals(currentUserId))
             throw new UnauthorizedException("Use DELETE /friends/request/{requestId} to cancel your own request");
 
-        // ACCEPT / DECLINE - doar cel care a primit cererea
         if (!f.getReceiver().getId().equals(currentUserId))
             throw new UnauthorizedException("Not authorized");
 
@@ -82,6 +87,13 @@ public class FriendService {
 
             requester.getFriends().add(receiver);
             userNodeRepo.save(requester);
+
+            notificationService.createNotification(
+                    f.getRequester().getId(),
+                    NotificationType.FRIEND_ACCEPTED,
+                    "Your friend request was accepted",
+                    f.getId()
+            );
 
             log.info("Friendship established between {} and {}", f.getRequester().getId(), currentUserId);
             return new FriendActionResponseDto("accepted");
@@ -152,7 +164,6 @@ public class FriendService {
 
         List<UserNode> recommendations = userNodeRepo.findFriendRecommendations(userId);
 
-        // if no friends are found, fall back to random users
         if (recommendations.isEmpty()) {
             log.info("No mutual friends found for user {}, falling back to random users", userId);
             recommendations = userNodeRepo.findRandomUsers(userId, limit);
@@ -188,7 +199,7 @@ public class FriendService {
     // called from auth service on register
     @Transactional
     public void createUserNode(Long id, String email, String username, String firstName, String lastName,
-            String avatarUrl) {
+                               String avatarUrl) {
         log.info("Creating Neo4j node for user {}", id);
 
         if (id == null || email == null || username == null) {
@@ -209,7 +220,6 @@ public class FriendService {
         }
 
         userNodeRepo.save(node);
-
         log.info("Neo4j node created for user {}", id);
     }
 
