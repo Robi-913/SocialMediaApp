@@ -73,8 +73,8 @@ public class NotificationService {
     @Transactional
     public void createNotification(Long userId, NotificationType type, String message, Long referenceId) {
         log.info("Creating {} notification for user {}", type, userId);
-        User user = userRepo.findById(userId)
-                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        User user = userRepo.getReferenceById(userId);
 
         notificationRepo.save(Notification.builder()
                 .user(user)
