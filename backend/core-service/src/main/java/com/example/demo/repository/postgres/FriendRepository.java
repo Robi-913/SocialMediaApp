@@ -4,6 +4,7 @@ import com.example.demo.entity.Friend;
 import com.example.demo.entity.enums.FriendStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -25,6 +26,13 @@ public interface FriendRepository extends JpaRepository<Friend, Long> {
     boolean existsByRequesterIdAndReceiverIdAndStatus(
             Long requesterId, Long receiverId, FriendStatus status
     );
+
+    @Query("SELECT f FROM Friend f " +
+            "LEFT JOIN FETCH f.requester " +
+            "LEFT JOIN FETCH f.receiver " +
+            "WHERE (f.requester.id = :userId OR f.receiver.id = :userId) " +
+            "AND f.status = :status")
+    List<Friend> findAcceptedFriendsWithUsers(@Param("userId") Long userId, @Param("status") FriendStatus status);
 
     @Query("SELECT COUNT(f) FROM Friend f WHERE f.status = :status " +
             "AND (f.requester.id = :userId OR f.receiver.id = :userId)")

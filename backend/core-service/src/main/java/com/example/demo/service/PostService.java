@@ -8,6 +8,7 @@ import com.example.demo.entity.Like;
 import com.example.demo.entity.Post;
 import com.example.demo.entity.User;
 import com.example.demo.entity.enums.ModerationStatus;
+import com.example.demo.entity.enums.NotificationType;
 import com.example.demo.entity.enums.Role;
 import com.example.demo.exceptions.NotFoundException;
 import com.example.demo.exceptions.UnauthorizedException;
@@ -37,6 +38,7 @@ public class PostService {
     private final FeedMapper feedMapper;
     private final PostMapper postMapper;
     private final ModerationProducer moderationProducer;
+    private final NotificationService notificationService;
 
     // POST /posts
     @Transactional
@@ -102,6 +104,17 @@ public class PostService {
             User user = userRepo.findById(userId)
                     .orElseThrow(() -> new NotFoundException("User not found"));
             likeRepo.save(Like.builder().user(user).post(post).build());
+
+            // notificare doar daca nu e propriul post
+            if (!post.getAuthor().getId().equals(userId)) {
+                notificationService.createNotification(
+                        post.getAuthor().getId(),
+                        NotificationType.LIKE,
+                        "Someone liked your post",
+                        postId
+                );
+            }
+
             return new LikeResponseDto(true, (int) likeRepo.countByPostId(postId));
         });
     }
@@ -137,6 +150,16 @@ public class PostService {
 
         Comment comment = commentRepo.save(Comment.builder()
                 .post(post).author(author).content(dto.content()).build());
+
+        // notificare doar daca nu e propriul post
+        if (!post.getAuthor().getId().equals(userId)) {
+            notificationService.createNotification(
+                    post.getAuthor().getId(),
+                    NotificationType.COMMENT,
+                    "Someone commented on your post",
+                    postId
+            );
+        }
 
         return postMapper.toCommentDto(comment, userId);
     }
