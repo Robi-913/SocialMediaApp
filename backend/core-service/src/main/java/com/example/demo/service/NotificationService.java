@@ -31,8 +31,6 @@ public class NotificationService {
     // GET /notifications
     public NotificationResponseDto getNotifications(Long userId, int page, int limit) {
         log.info("Fetching notifications for user {}", userId);
-        if (page < 1) page = 1;
-        if (limit < 1) limit = 20;
         PageRequest pageable = PageRequest.of(page - 1, limit);
 
         List<NotificationDto> data = notificationRepo
@@ -65,7 +63,6 @@ public class NotificationService {
             throw new UnauthorizedException("Not authorized");
 
         n.setRead(true);
-        notificationRepo.save(n);
         return notificationMapper.toDto(n);
     }
 
@@ -73,8 +70,8 @@ public class NotificationService {
     @Transactional
     public void createNotification(Long userId, NotificationType type, String message, Long referenceId) {
         log.info("Creating {} notification for user {}", type, userId);
-
-        User user = userRepo.getReferenceById(userId);
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
         notificationRepo.save(Notification.builder()
                 .user(user)
