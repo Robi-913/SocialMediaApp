@@ -82,4 +82,5 @@ public class FriendController {
         friendService.cancelRequest(requestId, userId(jwt));
         return ResponseEntity.noContent().build();
     }
+
 }
