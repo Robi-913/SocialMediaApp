@@ -14,6 +14,7 @@ export default function DynamicProfilePage() {
   const [user, setUser] = useState<ProfileUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [requestSent, setRequestSent] = useState(false);
 
   const [navUser, setNavUser] = useState({
     id: 0,
@@ -79,30 +80,39 @@ export default function DynamicProfilePage() {
   const handleAddFriend = async () => {
     const token = localStorage.getItem("token");
     if (!token) return;
+    
+    // Optimistic UI update
+    setRequestSent(true);
+    
     try {
       const res = await fetch(`/api/friends/request/${targetUserId}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        // Optimistically update if needed, but since it's a request, it might not immediately be 'isFriend = true'
-        alert("Friend request sent!");
+      if (!res.ok) {
+        setRequestSent(false); // Revert on failure
       }
     } catch (err) {
       console.error(err);
+      setRequestSent(false); // Revert on failure
     }
   };
 
   const handleRemoveFriend = async () => {
     const token = localStorage.getItem("token");
     if (!token) return;
+    
+    // Optimistic update
+    setRequestSent(false);
+    setUser(prev => prev ? { ...prev, isFriend: false } : null);
+
     try {
       const res = await fetch(`/api/friends/${targetUserId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        setUser(prev => prev ? { ...prev, isFriend: false, friendCount: Math.max(0, prev.friendCount - 1) } : null);
+        setUser(prev => prev ? { ...prev, friendCount: Math.max(0, prev.friendCount - 1) } : null);
       }
     } catch (err) {
       console.error(err);
@@ -137,6 +147,7 @@ export default function DynamicProfilePage() {
       <main className="mx-20 px-10 pt-40 pb-20">
         <ProfileHero
           user={user}
+          requestSent={requestSent}
           onAddFriend={handleAddFriend}
           onRemoveFriend={handleRemoveFriend}
           onMessage={handleMessage}

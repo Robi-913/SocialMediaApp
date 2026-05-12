@@ -21,10 +21,11 @@ const MessagePage = () => {
     const targetUserId = searchParams.get("userId");
     const [stompClient, setStompClient] = useState<Client | null>(null);
     const activeParticipantIdRef = useRef<number | null>(null);
+    const activeConversationIdRef = useRef<number | null>(null);
 
     useEffect(() => {
         activeParticipantIdRef.current = activeConversation?.participant.id ?? null;
-
+        activeConversationIdRef.current = activeConversation?.id ?? null;
     }, [activeConversation])
 
     useEffect(() => {
@@ -59,7 +60,23 @@ const MessagePage = () => {
                         return prevMessages;
                     });
 
-                    // BONUS: Aici ai putea actualiza și `setConversations` ca să pui mesajul în lista din stânga!
+
+                    // Actualizăm și lista din stânga (ConversationList) ca să afișeze ultimul mesaj
+                    setConversations(prev => {
+                        return prev.map(c => {
+                            if (activeConversationIdRef.current && c.id === activeConversationIdRef.current) {
+                                return {
+                                    ...c,
+                                    lastMessage: {
+                                        content: receivedMsg.content,
+                                        senderId: receivedMsg.senderId,
+                                        createdAt: receivedMsg.createdAt
+                                    }
+                                };
+                            }
+                            return c;
+                        });
+                    });
                 });
             },
             onStompError: (frame) => {
@@ -122,7 +139,7 @@ const MessagePage = () => {
                     headers: { Authorization: `Bearer ${token}` }
                 })
                 if (res.ok) {
-                    let data = await res.json();
+                    let fetchedData = await res.json();
                     if (targetUserId) {
                         const postRes = await fetch("/api/conversations", {
                             method: "POST",
@@ -135,20 +152,28 @@ const MessagePage = () => {
                         if (postRes.ok) {
                             const activeConv = await postRes.json();
                             handleSelectConversation(activeConv);
-                            if (!data.find((c: Conversation) => c.id === activeConv.id)) {
-                                data = [activeConv, ...data];
+                            if (!fetchedData.find((c: Conversation) => c.id === activeConv.id)) {
+                                fetchedData = [activeConv, ...fetchedData];
                             }
                         }
                     }
-                    setConversations(data);
+                    // Folosim prev pentru a nu suprascrie aiurea state-ul
+                    setConversations(prev => {
+                        const noDuplicates = [...fetchedData];
+                        prev.forEach(p => {
+                            if (!noDuplicates.find(n => n.id === p.id)) {
+                                noDuplicates.push(p);
+                            }
+                        });
+                        return noDuplicates;
+                    });
                 }
             } catch (err) {
                 console.error("Failed to fetch conversations:", err);
             }
         };
         fetchConversations();
-    }, []
-    )
+    }, [targetUserId]);
 
 
     return (
@@ -164,13 +189,21 @@ const MessagePage = () => {
                     /></div>
                 {/* message main */}
                 <div className='flex-1 w-full '>
-                    {activeConversation && (
+                    {activeConversation ? (
                         <Chat
                             activeConversation={activeConversation}
                             messages={messages}
                             currentUserId={currentUserId}
                             stompClient={stompClient}
                         />
+                    ) : (
+                        <div className="h-[80vh] glass-card flex flex-col items-center justify-center text-[var(--color-text-faint)] opacity-70">
+                            <svg viewBox="0 0 24 24" className="w-16 h-16 mb-4" fill="none" stroke="currentColor" strokeWidth={1}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                            </svg>
+                            <p className="text-xl font-medium text-[var(--color-text)] mb-2" style={{ fontFamily: "var(--font-display)" }}>Your Messages</p>
+                            <p className="text-sm">Select a conversation from the sidebar to start chatting.</p>
+                        </div>
                     )}
                 </div>
             </main>

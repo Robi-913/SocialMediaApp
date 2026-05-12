@@ -71,7 +71,8 @@ public class FriendController {
     public ResponseEntity<PagedResponseDto<FriendSuggestionDto>> getSuggestions(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "10") int limit) {
-        // TODO: de confirmat cu Paul daca adaugam paginare la sugestii (dupa contractul de api e ok)
+        // TODO: de confirmat cu Paul daca adaugam paginare la sugestii (dupa contractul
+        // de api e ok)
         return ResponseEntity.ok(friendService.getSuggestions(userId(jwt), limit));
     }
 
