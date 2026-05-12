@@ -62,4 +62,5 @@ public class ConversationController {
         conversationService.markAsRead(conversationId, userId(jwt));
         return ResponseEntity.noContent().build();
     }
+
 }

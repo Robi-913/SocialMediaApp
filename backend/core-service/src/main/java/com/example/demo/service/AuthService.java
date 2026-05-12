@@ -30,7 +30,6 @@ public class AuthService {
     private final UserMapper userMapper;
     private final EmailService emailService;
 
-
     public AuthResponse register(RegisterRequest req) {
         log.info("Registering user with email {}", req.email());
 

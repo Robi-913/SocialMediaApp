@@ -71,14 +71,16 @@ public class FriendController {
     public ResponseEntity<PagedResponseDto<FriendSuggestionDto>> getSuggestions(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "10") int limit) {
-        // TODO: de confirmat cu Paul daca adaugam paginare la sugestii (dupa contractul de api e ok)
         return ResponseEntity.ok(friendService.getSuggestions(userId(jwt), limit));
     }
 
-    // TODO: remove this endpoint - only for testing
-    @PostMapping("/test/create-node")
-    public ResponseEntity<Void> testCreateNode() {
-        friendService.createUserNode(2L, "test@test.com", "testuser", "John", "Doe", "avatar.png");
-        return ResponseEntity.ok().build();
+    // DELETE /friends/request/:requestId - cancel own request
+    @DeleteMapping("/request/{requestId}")
+    public ResponseEntity<Void> cancelRequest(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long requestId) {
+        friendService.cancelRequest(requestId, userId(jwt));
+        return ResponseEntity.noContent().build();
     }
+
 }
