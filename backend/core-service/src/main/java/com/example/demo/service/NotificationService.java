@@ -74,7 +74,8 @@ public class NotificationService {
     public void createNotification(Long userId, Long actorId, NotificationType type, Long referenceId) {
         log.info("Creating {} notification for user {}", type, userId);
 
-        User actor = userRepo.getReferenceById(actorId);
+        User actor = userRepo.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("User not found"));
         String actorName = actor.getFirstName() + " " + actor.getLastName();
 
         String message = switch (type) {

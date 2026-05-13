@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -161,21 +163,24 @@ public class FriendService {
             recommendations = userNodeRepo.findRandomUsers(userId, limit);
         }
 
+        List<Long> ids = recommendations.stream()
+                .limit(limit)
+                .map(UserNode::getId)
+                .toList();
+
+        Map<Long, String> avatarMap = userRepo.findAllById(ids).stream()
+                .collect(Collectors.toMap(User::getId, u -> u.getProfilePicture() != null ? u.getProfilePicture() : ""));
+
         List<FriendSuggestionDto> data = recommendations.stream()
-                .limit(10)
-                .map(n -> {
-                    String avatarUrl = userRepo.findById(n.getId())
-                            .map(u -> u.getProfilePicture())
-                            .orElse(null);
-                    return new FriendSuggestionDto(
-                            new MinimalUserDto(
-                                    n.getId(),
-                                    n.getUsername(),
-                                    n.getFirstName() + " " + n.getLastName(),
-                                    avatarUrl,
-                                    getRelationshipStatus(userId, n.getId())
-                            ), 0);
-                })
+                .limit(limit)
+                .map(n -> new FriendSuggestionDto(
+                        new MinimalUserDto(
+                                n.getId(),
+                                n.getUsername(),
+                                n.getFirstName() + " " + n.getLastName(),
+                                avatarMap.get(n.getId()),
+                                getRelationshipStatus(userId, n.getId())
+                        ), 0))
                 .toList();
 
         return new PagedResponseDto<>(data, data.size(), 1, limit);
