@@ -107,12 +107,8 @@ public class PostService {
 
             // notificare doar daca nu e propriul post
             if (!post.getAuthor().getId().equals(userId)) {
-                notificationService.createNotification(
-                        post.getAuthor().getId(),
-                        NotificationType.LIKE,
-                        "Someone liked your post",
-                        postId
-                );
+                notificationService.createNotification(post.getAuthor().getId(), userId, NotificationType.LIKE, postId);
+
             }
 
             return new LikeResponseDto(true, (int) likeRepo.countByPostId(postId));
@@ -153,12 +149,7 @@ public class PostService {
 
         // notificare doar daca nu e propriul post
         if (!post.getAuthor().getId().equals(userId)) {
-            notificationService.createNotification(
-                    post.getAuthor().getId(),
-                    NotificationType.COMMENT,
-                    "Someone commented on your post",
-                    postId
-            );
+            notificationService.createNotification(post.getAuthor().getId(), userId, NotificationType.COMMENT, postId);
         }
 
         return postMapper.toCommentDto(comment, userId);
