@@ -71,11 +71,20 @@ public class NotificationService {
 
     // helper - creeaza notificare
     @Transactional
-    public void createNotification(Long userId, NotificationType type, String message, Long referenceId) {
+    public void createNotification(Long userId, Long actorId, NotificationType type, Long referenceId) {
         log.info("Creating {} notification for user {}", type, userId);
 
-        User user = userRepo.getReferenceById(userId);
+        User actor = userRepo.getReferenceById(actorId);
+        String actorName = actor.getFirstName() + " " + actor.getLastName();
 
+        String message = switch (type) {
+            case LIKE -> actorName + " liked your post";
+            case COMMENT -> actorName + " commented on your post";
+            case FRIEND_REQUEST -> actorName + " sent you a friend request";
+            case FRIEND_ACCEPTED -> actorName + " accepted your friend request";
+        };
+
+        User user = userRepo.getReferenceById(userId);
         notificationRepo.save(Notification.builder()
                 .user(user)
                 .type(type)
