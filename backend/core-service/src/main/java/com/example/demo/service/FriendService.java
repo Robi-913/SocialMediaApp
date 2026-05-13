@@ -178,7 +178,7 @@ public class FriendService {
                                 n.getId(),
                                 n.getUsername(),
                                 n.getFirstName() + " " + n.getLastName(),
-                                avatarMap.get(n.getId()),
+                                avatarMap.getOrDefault(n.getId(), n.getAvatarUrl() != null ? n.getAvatarUrl() : ""),
                                 getRelationshipStatus(userId, n.getId())
                         ), 0))
                 .toList();
