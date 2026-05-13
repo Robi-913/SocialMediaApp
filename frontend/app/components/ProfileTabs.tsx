@@ -6,6 +6,7 @@ import Image from "next/image";
 import PostModal from "./PostModal";
 import Link from "next/link";
 import type { Post, MinimalUserDto } from "../types";
+import { useRouter } from "next/navigation";
 
 
 type Tab = "posts" | "friends";
@@ -130,9 +131,15 @@ function PostGridCard({ post, onClick }: { post: Post; onClick: () => void }) {
 }
 
 function FriendCard({ friend }: { friend: MinimalUserDto }) {
+  const router = useRouter();
+  
   const avatar =
     friend.avatarUrl ||
     `https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.username}`;
+
+  const handleMessage = () => {
+      router.push(`/messages?userId=${friend.id}`);
+  };
 
   return (
     <motion.div
@@ -174,6 +181,7 @@ function FriendCard({ friend }: { friend: MinimalUserDto }) {
       <div className="flex gap-2 w-full">
         <motion.button
           whileTap={{ scale: 0.95 }}
+          onClick={handleMessage}
           className="flex-1 py-1.5 rounded-lg text-xs font-semibold text-white"
           style={{
             background: "var(--color-black)",
