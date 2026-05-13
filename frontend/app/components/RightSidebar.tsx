@@ -29,7 +29,7 @@ function Avatar({
 }) {
   return (
     <div
-      className="rounded-full overflow-hidden flex-shrink-0 ring-1 ring-white/70"
+      className="rounded-full overflow-hidden glass-card flex-shrink-0 ring-1 ring-white/70"
       style={{ width: size, height: size }}
     >
       <Image
@@ -44,22 +44,26 @@ function Avatar({
   );
 }
 
-function notificationIcon(type: Notification["type"]) {
-  switch (type) {
+function notificationIcon(type: string, size: "sm" | "lg" = "sm") {
+  const isLg = size === "lg";
+  const containerClass = isLg ? "w-9 h-9" : "w-4 h-4";
+  const iconClass = isLg ? "w-5 h-5" : "w-2.5 h-2.5";
+
+  switch (type.toLowerCase()) {
     case "like":
       return (
-        <div className="w-4 h-4 rounded-full bg-pink-400/20 flex items-center justify-center flex-shrink-0">
-          <svg viewBox="0 0 24 24" className="w-2.5 h-2.5" fill="#f472b6">
+        <div className={`${containerClass} rounded-full bg-pink-400/20 flex items-center justify-center flex-shrink-0`}>
+          <svg viewBox="0 0 24 24" className={iconClass} fill="#f472b6">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
           </svg>
         </div>
       );
     case "comment":
       return (
-        <div className="w-4 h-4 rounded-full bg-periwinkle/30 flex items-center justify-center flex-shrink-0">
+        <div className={`${containerClass} rounded-full bg-periwinkle/30 flex items-center justify-center flex-shrink-0`}>
           <svg
             viewBox="0 0 24 24"
-            className="w-2.5 h-2.5"
+            className={iconClass}
             fill="none"
             stroke="#7c7fbb"
             strokeWidth={2}
@@ -71,10 +75,10 @@ function notificationIcon(type: Notification["type"]) {
     case "friend_request":
     case "friend_accepted":
       return (
-        <div className="w-4 h-4 rounded-full bg-violet-200/40 flex items-center justify-center flex-shrink-0">
+        <div className={`${containerClass} rounded-full bg-violet-200/40 flex items-center justify-center flex-shrink-0`}>
           <svg
             viewBox="0 0 24 24"
-            className="w-2.5 h-2.5"
+            className={iconClass}
             fill="none"
             stroke="#a78bfa"
             strokeWidth={2}
@@ -273,23 +277,52 @@ function FriendSuggestions({
 
 // ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
 
-function NotificationsList({
-  notifications,
-}: {
-  notifications: Notification[];
-}) {
-  const [items, setItems] = useState(notifications);
+function NotificationsList() {
+  const [items, setItems] = useState<Notification[]>([]);
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      const token = localStorage.getItem("token")
+      if (!token) return
 
-  const markRead = (id: string) => {
+      try {
+        const res = await fetch("/api/notifications", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setItems(data.data)
+        }
+      } catch (err) {
+        console.error("Error fetching notifications: ", err)
+      }
+    }
+    fetchNotifications();
+  }, []);
+
+  const markRead = async (id: number) => {
+    const token = localStorage.getItem("token");
     setItems((prev) =>
       prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
     );
-    // TODO: call PUT /notifications/:id/read
+    try {
+      await fetch(`/api/notifications/${id}/read`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` }
+      })
+    } catch (err) {
+      console.error("Failed to mark read :", err)
+    }
   };
 
-  const markAllRead = () => {
+  const markAllRead = async () => {
+    const token = localStorage.getItem("token");
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    // TODO: call PUT /notifications/read
+    try {
+      await fetch("/api/notifications/read", {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` }
+      })
+    } catch (err) { console.error("Failed to mark read all: ", err) }
   };
 
   const unreadCount = items.filter((n) => !n.isRead).length;
@@ -298,7 +331,7 @@ function NotificationsList({
     <SidebarCard>
       <div className="flex items-center justify-between mb-3 px-1">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-[#232323]">Notificări</h3>
+          <h3 className="text-sm font-semibold text-[#232323]">Notifications</h3>
           {unreadCount > 0 && (
             <motion.span
               initial={{ scale: 0 }}
@@ -334,20 +367,10 @@ function NotificationsList({
               }`}
           >
             <div className="relative flex-shrink-0 mt-0.5">
-              <Avatar
-                src={n.actor.avatar}
-                name={n.actor.displayName}
-                size={30}
-              />
-              <div className="absolute -bottom-0.5 -right-0.5">
-                {notificationIcon(n.type)}
-              </div>
+              {notificationIcon(n.type, "lg")}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-[#232323]/80 leading-snug">
-                <span className="font-semibold text-[#232323]">
-                  {n.actor.displayName}
-                </span>{" "}
+            <div className="flex-1 min-w-0 flex flex-col justify-center">
+              <p className="text-xs text-[#232323] leading-snug">
                 {n.message}
               </p>
               <p className="text-[10px] text-[#232323]/40 mt-0.5">

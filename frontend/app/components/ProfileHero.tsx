@@ -86,6 +86,7 @@ interface ProfileHeroProps {
   onEditProfile?: () => void;
   onAddFriend?: () => void;
   onRemoveFriend?: () => void;
+  onCancelRequest?: () => void;
   onMessage?: () => void;
   requestSent?: boolean;
 }
@@ -96,6 +97,7 @@ export default function ProfileHero({
   onEditProfile,
   onAddFriend,
   onRemoveFriend,
+  onCancelRequest,
   onMessage,
   requestSent = false,
 }: ProfileHeroProps) {
@@ -177,7 +179,7 @@ export default function ProfileHero({
                       initial={{ scale: 0.8, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                     >
-                      <Button variant="primary" size="sm" className="w-full flex justify-center opacity-70" onClick={onRemoveFriend}>
+                      <Button variant="primary" size="sm" className="w-full flex justify-center opacity-70" onClick={onCancelRequest || onRemoveFriend}>
                         Sent
                       </Button>
                     </motion.div>

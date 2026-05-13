@@ -4,8 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import AppNavbar from "../components/Navbar";
-import { activityNotifications, type ActivityNotification } from "./data";
-import type { MinimalUserDto } from "../types";
+import type { MinimalUserDto, Notification } from "../types";
 
 export interface PendingFriendRequestDto {
   requestId: number;
@@ -101,25 +100,26 @@ function XIcon() {
   );
 }
 
-function notificationIcon(type: ActivityNotification["type"]) {
+function notificationIcon(type: string) {
   const baseClass =
-    "absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/80";
+    "flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-white/80 ring-2 ring-white/70";
 
-  if (type === "like") {
+  const t = type.toLowerCase();
+  if (t === "like") {
     return (
-      <span className={`${baseClass} bg-pink-100 text-pink-400`}>
-        <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor">
+      <div className={`${baseClass} bg-pink-100 text-pink-400`}>
+        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
         </svg>
-      </span>
+      </div>
     );
   }
 
-  if (type === "comment") {
+  if (t === "comment") {
     return (
-      <span className={`${baseClass} bg-[var(--color-periwinkle)]/30 text-[#7c7fbb]`}>
+      <div className={`${baseClass} bg-[var(--color-periwinkle)]/30 text-[#7c7fbb]`}>
         <svg
-          className="h-3 w-3"
+          className="h-5 w-5"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -129,22 +129,22 @@ function notificationIcon(type: ActivityNotification["type"]) {
         >
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-      </span>
+      </div>
     );
   }
 
-  if (type === "friend_accepted") {
+  if (t === "friend_accepted" || t === "friend_request") {
     return (
-      <span className={`${baseClass} bg-[var(--color-mint-soft)] text-[#5a8f50]`}>
+      <div className={`${baseClass} bg-[var(--color-mint-soft)] text-[#5a8f50]`}>
         <CheckIcon />
-      </span>
+      </div>
     );
   }
 
   return (
-    <span className={`${baseClass} bg-white text-[var(--color-text-muted)]`}>
+    <div className={`${baseClass} bg-white text-[var(--color-text-muted)]`}>
       <BellIcon />
-    </span>
+    </div>
   );
 }
 
@@ -221,7 +221,7 @@ function ActivityRow({
   item,
   onMarkRead,
 }: {
-  item: ActivityNotification;
+  item: Notification;
   onMarkRead: () => void;
 }) {
   return (
@@ -234,28 +234,17 @@ function ActivityRow({
       onClick={onMarkRead}
     >
       <div className="flex items-start gap-3">
-        <div className="relative flex-shrink-0">
-          <Avatar user={{ id: 0, username: item.actor.username, displayName: item.actor.displayName, avatarUrl: item.actor.avatar }} />
-          {notificationIcon(item.type)}
-        </div>
-        <div className="min-w-0 flex-1">
+        {notificationIcon(item.type)}
+        <div className="min-w-0 flex-1 flex flex-col justify-center min-h-[44px]">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
-              <span className="font-semibold text-[var(--color-text)]">
-                {item.actor.displayName}
-              </span>{" "}
+            <p className="text-sm leading-relaxed text-[var(--color-text)]">
               {item.message}
             </p>
             {!item.isRead && (
               <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-gradient-to-br from-pink-400 to-violet-400" />
             )}
           </div>
-          {item.referenceLabel && (
-            <p className="mt-1 line-clamp-1 text-xs text-[var(--color-text-faint)]">
-              {item.referenceLabel}
-            </p>
-          )}
-          <p className="mt-2 text-xs text-[var(--color-text-faint)]">
+          <p className="mt-1 text-xs text-[var(--color-text-faint)]">
             {timeAgo(item.createdAt)} ago
           </p>
         </div>
@@ -323,7 +312,7 @@ export default function NotificationsPage() {
   const [acceptedRequests, setAcceptedRequests] = useState<Set<number>>(
     () => new Set(),
   );
-  const [items, setItems] = useState(activityNotifications);
+  const [items, setItems] = useState<Notification[]>([]);
 
   useEffect(() => {
     setMounted(true);
@@ -351,6 +340,15 @@ export default function NotificationsPage() {
         setRequests(data.data ?? []);
       })
       .catch((err) => console.error("Failed to fetch friend requests", err));
+
+    fetch("/api/notifications", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        setItems(data.data ?? []);
+      })
+      .catch((err) => console.error("Failed to fetch notifications", err));
   }, []);
 
   const unreadCount = useMemo(
@@ -358,21 +356,41 @@ export default function NotificationsPage() {
     [items],
   );
 
-  const markRead = (id: string) => {
+  const markRead = (id: number) => {
     setItems((current) =>
       current.map((item) =>
         item.id === id ? { ...item, isRead: true } : item,
       ),
     );
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`/api/notifications/${id}/read`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch((err) => console.error("Error marking read", err));
   };
 
   const markAllRead = () => {
     setItems((current) => current.map((item) => ({ ...item, isRead: true })));
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`/api/notifications/read`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch((err) => console.error("Error marking all read", err));
   };
 
   const acceptRequest = async (id: number) => {
     const token = localStorage.getItem("token");
     if (!token) return;
+
+    // Optimistic UI update: show "Accepted" state instantly
+    setAcceptedRequests((current) => new Set(current).add(id));
+
+    // Remove the card visually after 1.2s so the user has time to see the feedback
+    setTimeout(() => {
+      setRequests((current) => current.filter((request) => request.requestId !== id));
+    }, 1200);
 
     try {
       const res = await fetch(`/api/friends/request/${id}`, {
@@ -383,11 +401,21 @@ export default function NotificationsPage() {
         },
         body: JSON.stringify({ action: "ACCEPT" }),
       });
-      if (res.ok) {
-        setAcceptedRequests((current) => new Set(current).add(id));
+      if (!res.ok) {
+        // Revert if error
+        setAcceptedRequests((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        });
       }
     } catch (err) {
       console.error("Error accepting request", err);
+      setAcceptedRequests((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
     }
   };
 
@@ -395,8 +423,11 @@ export default function NotificationsPage() {
     const token = localStorage.getItem("token");
     if (!token) return;
 
+    // Optimistic UI update: delete instantly
+    setRequests((current) => current.filter((request) => request.requestId !== id));
+
     try {
-      const res = await fetch(`/api/friends/request/${id}`, {
+      await fetch(`/api/friends/request/${id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -404,14 +435,6 @@ export default function NotificationsPage() {
         },
         body: JSON.stringify({ action: "REJECT" }),
       });
-      if (res.ok) {
-        setRequests((current) => current.filter((request) => request.requestId !== id));
-        setAcceptedRequests((current) => {
-          const next = new Set(current);
-          next.delete(id);
-          return next;
-        });
-      }
     } catch (err) {
       console.error("Error rejecting request", err);
     }

@@ -10,11 +10,12 @@ export default function DynamicProfilePage() {
   const router = useRouter();
   const params = useParams();
   const targetUserId = params.id as string;
-  
+
   const [user, setUser] = useState<ProfileUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [requestSent, setRequestSent] = useState(false);
+  const [requestId, setRequestId] = useState<number | null>(null);
 
   const [navUser, setNavUser] = useState({
     id: 0,
@@ -40,13 +41,13 @@ export default function DynamicProfilePage() {
             u.avatarUrl ||
             `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.username ?? "user"}`,
         });
-        
+
         // If it's our own profile, redirect to /profile
         if (String(u.id) === targetUserId) {
           router.replace("/profile");
           return;
         }
-      } catch {}
+      } catch { }
     }
 
     const fetchProfile = async () => {
@@ -80,16 +81,19 @@ export default function DynamicProfilePage() {
   const handleAddFriend = async () => {
     const token = localStorage.getItem("token");
     if (!token) return;
-    
+
     // Optimistic UI update
     setRequestSent(true);
-    
+
     try {
       const res = await fetch(`/api/friends/request/${targetUserId}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) {
+      if (res.ok) {
+        const data = await res.json();
+        setRequestId(data.requestId); // Salvăm ID-ul pentru a-l putea șterge
+      } else {
         setRequestSent(false); // Revert on failure
       }
     } catch (err) {
@@ -98,10 +102,36 @@ export default function DynamicProfilePage() {
     }
   };
 
+  const handleCancelRequest = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    if (!requestId) {
+      handleRemoveFriend();
+      return;
+    }
+
+    setRequestSent(false);
+    setRequestId(null);
+
+    try {
+      const res = await fetch(`/api/friends/request/${requestId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setRequestSent(true);
+      }
+    } catch (err) {
+      console.error(err);
+      setRequestSent(true);
+    }
+  };
+
   const handleRemoveFriend = async () => {
     const token = localStorage.getItem("token");
     if (!token) return;
-    
+
     // Optimistic update
     setRequestSent(false);
     setUser(prev => prev ? { ...prev, isFriend: false } : null);
@@ -150,6 +180,7 @@ export default function DynamicProfilePage() {
           requestSent={requestSent}
           onAddFriend={handleAddFriend}
           onRemoveFriend={handleRemoveFriend}
+          onCancelRequest={handleCancelRequest}
           onMessage={handleMessage}
         />
         <ProfileTabs userId={user.id} isOwnProfile={false} />
