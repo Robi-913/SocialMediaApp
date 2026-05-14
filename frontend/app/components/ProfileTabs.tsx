@@ -6,6 +6,7 @@ import Image from "next/image";
 import PostModal from "./PostModal";
 import Link from "next/link";
 import type { Post, MinimalUserDto } from "../types";
+import router from "next/router";
 
 
 type Tab = "posts" | "friends";
@@ -130,6 +131,10 @@ function PostGridCard({ post, onClick }: { post: Post; onClick: () => void }) {
 }
 
 function FriendCard({ friend }: { friend: MinimalUserDto }) {
+  const targetUserId = friend.id;
+  const handleMessage = () => {
+    router.push(`/messages?userId=${targetUserId}`);
+  };
   const avatar =
     friend.avatarUrl ||
     `https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.username}`;
@@ -180,7 +185,7 @@ function FriendCard({ friend }: { friend: MinimalUserDto }) {
             fontFamily: "var(--font-body)",
           }}
         >
-          Mesaj
+          Messege
         </motion.button>
         <Link
           href={`/profile/${friend.id}`}

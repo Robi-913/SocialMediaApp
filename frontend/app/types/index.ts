@@ -103,13 +103,12 @@ export interface NotificationActor {
 }
 
 export interface Notification {
-  id: string;
-  type: "like" | "comment" | "friend_request" | "friend_accepted";
+  id: number;
+  type: "LIKE" | "COMMENT" | "FRIEND_REQUEST" | "FRIEND_ACCEPTED";
   message: string;
-  referenceId: string;
+  referenceId: number;
   isRead: boolean;
   createdAt: string;
-  actor: NotificationActor;
 }
 
 // CHAT --------------
