@@ -15,12 +15,15 @@ import com.example.demo.exceptions.UnauthorizedException;
 import com.example.demo.mapper.FriendMapper;
 import com.example.demo.repository.neo4j.UserNodeRepository;
 import com.example.demo.repository.postgres.FriendRepository;
+import com.example.demo.repository.postgres.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -29,6 +32,7 @@ public class FriendService {
 
     private final FriendRepository friendRepo;
     private final UserNodeRepository userNodeRepo;
+    private final UserRepository userRepo;
     private final FriendMapper friendMapper;
     private final NotificationService notificationService;
 
@@ -52,12 +56,7 @@ public class FriendService {
         friendRepo.save(f);
         log.info("Friend request created with id {}", f.getId());
 
-        notificationService.createNotification(
-                targetUserId,
-                NotificationType.FRIEND_REQUEST,
-                "You have a new friend request",
-                f.getId()
-        );
+        notificationService.createNotification(targetUserId, requesterId, NotificationType.FRIEND_REQUEST, f.getId());
 
         return friendMapper.toSendResponse(f);
     }
@@ -88,12 +87,7 @@ public class FriendService {
             requester.getFriends().add(receiver);
             userNodeRepo.save(requester);
 
-            notificationService.createNotification(
-                    f.getRequester().getId(),
-                    NotificationType.FRIEND_ACCEPTED,
-                    "Your friend request was accepted",
-                    f.getId()
-            );
+            notificationService.createNotification(f.getRequester().getId(), currentUserId, NotificationType.FRIEND_ACCEPTED, f.getId());
 
             log.info("Friendship established between {} and {}", f.getRequester().getId(), currentUserId);
             return new FriendActionResponseDto("accepted");
@@ -169,16 +163,24 @@ public class FriendService {
             recommendations = userNodeRepo.findRandomUsers(userId, limit);
         }
 
+        List<Long> ids = recommendations.stream()
+                .limit(limit)
+                .map(UserNode::getId)
+                .toList();
+
+        Map<Long, String> avatarMap = userRepo.findAllById(ids).stream()
+                .collect(Collectors.toMap(User::getId, u -> u.getProfilePicture() != null ? u.getProfilePicture() : ""));
+
         List<FriendSuggestionDto> data = recommendations.stream()
-                .limit(10)
+                .limit(limit)
                 .map(n -> new FriendSuggestionDto(
                         new MinimalUserDto(
                                 n.getId(),
                                 n.getUsername(),
                                 n.getFirstName() + " " + n.getLastName(),
-                                n.getAvatarUrl(),
-                                getRelationshipStatus(userId, n.getId())),
-                        0))
+                                avatarMap.getOrDefault(n.getId(), n.getAvatarUrl() != null ? n.getAvatarUrl() : ""),
+                                getRelationshipStatus(userId, n.getId())
+                        ), 0))
                 .toList();
 
         return new PagedResponseDto<>(data, data.size(), 1, limit);
@@ -225,8 +227,7 @@ public class FriendService {
 
     // helper - returneaza statusul relatiei dintre 2 useri
     public RelationshipStatus getRelationshipStatus(Long currentUserId, Long targetUserId) {
-        if (currentUserId.equals(targetUserId))
-            return RelationshipStatus.NOT_FRIEND;
+        if (currentUserId.equals(targetUserId)) return RelationshipStatus.NOT_FRIEND;
 
         return friendRepo.findByRequesterIdAndReceiverId(currentUserId, targetUserId)
                 .or(() -> friendRepo.findByRequesterIdAndReceiverId(targetUserId, currentUserId))
